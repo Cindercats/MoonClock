@@ -1,4 +1,4 @@
-# System Dictionary, Configurations and Function Registry
+git push -u origin main# System Dictionary, Configurations and Function Registry
 
 This document defines the core data structures, configurable parameters, variables, and algorithms for the Moon Clock project. All variable names, constants, API names, and function names must be registered here prior to being implemented or altered.
 

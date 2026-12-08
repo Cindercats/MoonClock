@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moon Clock Simulator</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>Moon Clock Simulator</h1>
+            <p>ESP32 WS2812B LED Ring Visualizer (190 LEDs)</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Visual LED Ring Display -->
+            <div class="simulator-panel">
+                <div class="canvas-container">
+                    <canvas id="ledCanvas" width="600" height="600"></canvas>
+                    <div class="clock-face-labels">
+                        <span class="label-12">12</span>
+                        <span class="label-3">3</span>
+                        <span class="label-6">6 (LED #0)</span>
+                        <span class="label-9">9</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls & Settings Panel -->
+            <div class="control-panel">
+                <div class="control-section">
+                    <h3>Time Control</h3>
+                    <div class="control-row">
+                        <label>Simulated Time:</label>
+                        <span id="currentTimeDisplay">12:00:00</span>
+                    </div>
+                    <div class="control-row">
+                        <button id="btnLiveTime" class="active">Live Time</button>
+                        <button id="btnPauseTime">Pause / Manual</button>
+                    </div>
+                    <div class="control-row">
+                        <label for="timeSlider">Fast Forward Time:</label>
+                        <input type="range" id="timeSlider" min="0" max="1439" value="720">
+                    </div>
+                </div>
+
+                <div class="control-section">
+                    <h3>Moon Phase Control</h3>
+                    <div class="control-row">
+                        <label>Phase:</label>
+                        <span id="moonPhaseDisplay">Full Moon (50%)</span>
+                    </div>
+                    <div class="control-row">
+                        <label for="moonSlider">Moon Age Slider:</label>
+                        <input type="range" id="moonSlider" min="0" max="1" step="0.01" value="0.5">
+                    </div>
+                </div>
+
+                <div class="control-section">
+                    <h3>LED & Color Configuration</h3>
+                    <div class="control-row">
+                        <label for="inputLedCount">LED Count (x):</label>
+                        <input type="number" id="inputLedCount" value="190" min="12" max="300" step="4">
+                    </div>
+                    <div class="control-row">
+                        <label for="colorHour">Hour Color:</label>
+                        <input type="color" id="colorHour" value="#ff0000">
+                    </div>
+                    <div class="control-row">
+                        <label for="colorMinute">Minute Color:</label>
+                        <input type="color" id="colorMinute" value="#00ff00">
+                    </div>
+                    <div class="control-row">
+                        <label for="colorMoon">Moon Arc Color:</label>
+                        <input type="color" id="colorMoon" value="#ffffff">
+                    </div>
+                </div>
+
+                <div class="control-section">
+                    <h3>Brightness & Environment</h3>
+                    <div class="control-row">
+                        <label for="brightnessDay">Day Brightness:</label>
+                        <input type="range" id="brightnessDay" min="0.1" max="1" step="0.05" value="1.0">
+                    </div>
+                    <div class="control-row">
+                        <label for="brightnessNight">Night Brightness:</label>
+                        <input type="range" id="brightnessNight" min="0.0" max="0.5" step="0.02" value="0.1">
+                    </div>
+                    <div class="control-row">
+                        <label for="dimmingMode">Dimming Mode:</label>
+                        <select id="dimmingMode">
+                            <option value="manual">Manual Hours</option>
+                            <option value="internet" selected>Internet Locale (UK Lat/Lon)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="simulator.js"></script>
+</body>
+</html>
