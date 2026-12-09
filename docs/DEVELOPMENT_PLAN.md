@@ -12,33 +12,22 @@ The Moon Clock is an ESP32-based smart clock driving an addressable WS2812B/WS28
 
 ## Development Phases
 
-### Phase 1: Architecture, Data Dictionary & Folder Setup
+### Phase 1: Architecture, Data Dictionary & Folder Setup [COMPLETED]
 - Establish directory layout and project governance.
 - Define `docs/DICTIONARY.md` containing all variables, functions, data structures, and configuration properties.
 - Establish test harness requirements and development rules.
 
-### Phase 2: Core Algorithm & Mathematical Library
-- **LED Index Mapping**:
-  - LED #0 (6 o'clock) at bottom.
-  - Clockwise indexing: $9 \text{ o'clock} = x/4$, $12 \text{ o'clock} = x/2$, $3 \text{ o'clock} = 3x/4$.
-  - Continuous mapping for hour hand ($0..11 \rightarrow 0..x-1$) and minute hand ($0..59 \rightarrow 0..x-1$).
-- **Moon Phase Calculation**:
-  - Astronomical algorithm calculating lunar phase age (0.0 to 29.53 days or 0.0 to 1.0 fraction).
-  - Mapping moon phase to active LED arc length (0 to $x$ LEDs).
-  - Waning vs. Waxing arc direction/orientation rules.
-- **Dusk/Daylight Brightness Interpolation**:
-  - Ambient time-of-day brightness curve (daylight brightness vs. night minimum brightness).
-  - Smooth dimming transition window around dusk and dawn.
-- **Unit Tests**:
-  - Test harness covering LED index math, moon phase arc calculations, and time-to-brightness curves.
+### Phase 2: Core Algorithm & Mathematical Library [COMPLETED]
+- **LED Index Mapping**: Verified 6 o'clock index 0 mapping.
+- **Moon Phase Calculation**: Implemented UK-oriented arc expansion.
+- **Dusk/Daylight Brightness Interpolation**: Logic verified.
 
-### Phase 3: Interactive Graphical Web Simulator
+### Phase 3: Interactive Graphical Web Simulator [COMPLETED]
 - Build HTML5 Canvas visualizer rendering an $x$-LED ring.
-- Implement simulation engine sharing identical math/logic specifications as C++ firmware.
-- Interactive controls: Time fast-forward/slider, Moon phase simulator, Day/Night toggle.
-- Integrated Web GUI mock for color pickers, brightness sliders, and parameter saving.
+- Implement simulation engine sharing identical math/logic.
+- Integrated Web GUI mock for color pickers and brightness sliders.
 
-### Phase 4: ESP32 Firmware Architecture
+### Phase 4: ESP32 Firmware Architecture [IN PROGRESS]
 - Setup PlatformIO / C++ project structure.
 - **Hardware Abstraction Layer (HAL)**: FastLED or Adafruit NeoPixel integration.
 - **NTP & Time Management**: Sync time using standard ESP32 `configTime` or `NTPClient`.
@@ -51,6 +40,16 @@ The Moon Clock is an ESP32-based smart clock driving an addressable WS2812B/WS28
 - Test web interface connectivity and persistent storage.
 
 ### Phase 6: Refactoring, Testing & Documentation Finalization
+- Final code review against `docs/DICTIONARY.md`.
+- Run full test suite.
+- Comprehensive inline comment review.
+
+---
+
+## Refactoring & Maintenance Guidelines
+- Every new function or variable MUST be registered in `docs/DICTIONARY.md` before implementation.
+- Unit tests must be updated/added for any modified logic.
+- Modular component structure must be preserved (Math/Logic -> HAL -> Web/UI).
 - Final code review against `docs/DICTIONARY.md`.
 - Run full test suite.
 - Comprehensive inline comment review.

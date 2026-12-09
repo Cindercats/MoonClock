@@ -11,7 +11,6 @@ class MoonClockSimulator {
         this.centerY = this.height / 2;
         this.radius = 240;
 
-        // Configuration state
         this.config = {
             ledCount: 190,
             colorHour: '#ff0000',
@@ -20,9 +19,18 @@ class MoonClockSimulator {
             brightnessDay: 1.0,
             brightnessNight: 0.1,
             dimmingMode: 'internet',
-            isLive: true,
-            manualTimeMinutes: 720, // 12:00 PM
-            manualMoonAge: 0.5     // Full Moon
+            isTimeLive: true,
+            isMoonLive: false,
+            clockEnabled: true,
+            manualTimeMinutes: 720,
+            manualMoonAge: 0.5,
+            moonArcAngleOffset: 90,
+            moonArcRotationEnabled: false,
+            moonArcRotationDirection: 'cw',
+            moonArcRotationPeriod: 24,
+            timerScheduleEnabled: false,
+            timerOffHour: 23,
+            timerOnHour: 6
         };
 
         this.initEventListeners();
@@ -30,246 +38,165 @@ class MoonClockSimulator {
     }
 
     initEventListeners() {
-        document.getElementById('inputLedCount').addEventListener('input', (e) => {
-            this.config.ledCount = parseInt(e.target.value) || 60;
-        });
-        document.getElementById('colorHour').addEventListener('input', (e) => {
-            this.config.colorHour = e.target.value;
-        });
-        document.getElementById('colorMinute').addEventListener('input', (e) => {
-            this.config.colorMinute = e.target.value;
-        });
-        document.getElementById('colorMoon').addEventListener('input', (e) => {
-            this.config.colorMoonArc = e.target.value;
-        });
-        document.getElementById('brightnessDay').addEventListener('input', (e) => {
-            this.config.brightnessDay = parseFloat(e.target.value);
-        });
-        document.getElementById('brightnessNight').addEventListener('input', (e) => {
-            this.config.brightnessNight = parseFloat(e.target.value);
-        });
-        document.getElementById('dimmingMode').addEventListener('change', (e) => {
-            this.config.dimmingMode = e.target.value;
-        });
+        const get = (id) => document.getElementById(id);
+        
+        get('inputLedCount').oninput = (e) => { this.config.ledCount = parseInt(e.target.value) || 60; };
+        get('colorHour').oninput = (e) => { this.config.colorHour = e.target.value; };
+        get('colorMinute').oninput = (e) => { this.config.colorMinute = e.target.value; };
+        get('colorMoon').oninput = (e) => { this.config.colorMoonArc = e.target.value; };
+        get('brightnessDay').oninput = (e) => { this.config.brightnessDay = parseFloat(e.target.value); };
+        get('brightnessNight').oninput = (e) => { this.config.brightnessNight = parseFloat(e.target.value); };
+        get('dimmingMode').onchange = (e) => { this.config.dimmingMode = e.target.value; };
 
-        const btnLive = document.getElementById('btnLiveTime');
-        const btnPause = document.getElementById('btnPauseTime');
-        const timeSlider = document.getElementById('timeSlider');
-        const moonSlider = document.getElementById('moonSlider');
+        const tLive = get('btnLiveTime'), tPause = get('btnPauseTime');
+        const mLive = get('btnLiveMoon'), mManual = get('btnManualMoon');
+        const tSlider = get('timeSlider'), mSlider = get('moonSlider');
 
-        btnLive.addEventListener('click', () => {
-            this.config.isLive = true;
-            btnLive.classList.add('active');
-            btnPause.classList.remove('active');
-            timeSlider.disabled = true;
-        });
+        tLive.onclick = () => { 
+            this.config.isTimeLive = true; 
+            tLive.classList.add('active'); tPause.classList.remove('active'); 
+            tSlider.disabled = true; 
+        };
+        tPause.onclick = () => { 
+            this.config.isTimeLive = false; 
+            tPause.classList.add('active'); tLive.classList.remove('active'); 
+            tSlider.disabled = false; 
+        };
+        mLive.onclick = () => { 
+            this.config.isMoonLive = true; 
+            mLive.classList.add('active'); mManual.classList.remove('active'); 
+            mSlider.disabled = true; 
+        };
+        mManual.onclick = () => { 
+            this.config.isMoonLive = false; 
+            mManual.classList.add('active'); mLive.classList.remove('active'); 
+            mSlider.disabled = false; 
+        };
 
-        btnPause.addEventListener('click', () => {
-            this.config.isLive = false;
-            btnPause.classList.add('active');
-            btnLive.classList.remove('active');
-            timeSlider.disabled = false;
-        });
-
-        timeSlider.addEventListener('input', (e) => {
-            if (!this.config.isLive) {
-                this.config.manualTimeMinutes = parseInt(e.target.value);
-            }
-        });
-
-        moonSlider.addEventListener('input', (e) => {
-            this.config.manualMoonAge = parseFloat(e.target.value);
-        });
+        tSlider.oninput = (e) => { if(!this.config.isTimeLive) this.config.manualTimeMinutes = parseInt(e.target.value); };
+        mSlider.oninput = (e) => { this.config.manualMoonAge = parseFloat(e.target.value); };
+        
+        get('moonAngle').oninput = (e) => { this.config.moonArcAngleOffset = parseFloat(e.target.value); };
+        get('moonRotate').onchange = (e) => { this.config.moonArcRotationEnabled = e.target.checked; };
+        get('moonRotateDir').onchange = (e) => { this.config.moonArcRotationDirection = e.target.value; };
+        get('moonRotatePeriod').oninput = (e) => { this.config.moonArcRotationPeriod = parseFloat(e.target.value) || 24; };
+        get('timerEnabled').onchange = (e) => { this.config.timerScheduleEnabled = e.target.checked; };
+        get('timerOffHour').oninput = (e) => { this.config.timerOffHour = parseInt(e.target.value) || 23; };
+        get('timerOnHour').oninput = (e) => { this.config.timerOnHour = parseInt(e.target.value) || 6; };
+        get('clockEnabled').onchange = (e) => { this.config.clockEnabled = e.target.checked; };
     }
 
-    // Calculate Moon Phase Fraction (0.0 = New, 0.5 = Full, 1.0 = New)
     getMoonPhase(date) {
-        if (!this.config.isLive) {
-            return this.config.manualMoonAge;
-        }
-        // Approximate lunar cycle (29.53 days) relative to known new moon epoch
-        const knownNewMoon = new Date('2024-01-11T11:57:00Z').getTime();
-        const lunarCycleDays = 29.53058770576;
-        const diffDays = (date.getTime() - knownNewMoon) / (1000 * 60 * 60 * 24);
-        const phase = (diffDays % lunarCycleDays) / lunarCycleDays;
-        return phase < 0 ? phase + 1 : phase;
+        const known = new Date('2024-01-11T11:57:00Z').getTime();
+        const cycle = 29.5305877;
+        const diff = (date.getTime() - known) / (1000 * 60 * 60 * 24);
+        let p = (diff % cycle) / cycle;
+        return p < 0 ? p + 1 : p;
     }
 
-    // Calculate Current Brightness based on Day/Night & Dimming curve
-    getCurrentBrightness(hours, minutes) {
-        const timeFraction = hours + minutes / 60.0;
-        // Simple UK approximate sunrise (06:30) and sunset (18:30)
-        const dawn = 6.5;
-        const dusk = 18.5;
-        const transitionHours = 1.0;
-
-        let brightness = this.config.brightnessDay;
-        if (this.config.dimmingMode === 'internet' || this.config.dimmingMode === 'manual') {
-            if (timeFraction >= dusk && timeFraction < dusk + transitionHours) {
-                const progress = (timeFraction - dusk) / transitionHours;
-                brightness = this.config.brightnessDay - (this.config.brightnessDay - this.config.brightnessNight) * progress;
-            } else if (timeFraction >= dawn - transitionHours && timeFraction < dawn) {
-                const progress = (timeFraction - (dawn - transitionHours)) / transitionHours;
-                brightness = this.config.brightnessNight + (this.config.brightnessDay - this.config.brightnessNight) * progress;
-            } else if (timeFraction >= dusk + transitionHours || timeFraction < dawn - transitionHours) {
-                brightness = this.config.brightnessNight;
+    getBrightness(h, m) {
+        if (this.config.timerScheduleEnabled) {
+            const off = this.config.timerOffHour;
+            const on = this.config.timerOnHour;
+            // Check if current hour is within off window
+            let isOff = false;
+            if (off < on) {
+                isOff = (h >= off && h < on);
+            } else {
+                // Wraps around midnight (e.g., off at 23:00, on at 06:00)
+                isOff = (h >= off || h < on);
             }
+            if (isOff) return 0.0;
         }
-        return Math.max(0.05, Math.min(1.0, brightness));
+
+        const t = h + m / 60, dawn = 6.5, dusk = 18.5, dur = 1.0;
+        if (t >= dusk && t < dusk + dur) return this.config.brightnessDay - (this.config.brightnessDay - this.config.brightnessNight) * ((t - dusk) / dur);
+        if (t >= dawn - dur && t < dawn) return this.config.brightnessNight + (this.config.brightnessDay - this.config.brightnessNight) * ((t - (dawn - dur)) / dur);
+        if (t >= dusk + dur || t < dawn - dur) return this.config.brightnessNight;
+        return this.config.brightnessDay;
     }
 
-    runLoop() {
-        setInterval(() => {
-            this.updateAndRender();
-        }, 50); // ~20 FPS simulation render loop
-    }
+    runLoop() { setInterval(() => this.update(), 50); }
 
-    updateAndRender() {
-        let hours, minutes, seconds, moonPhase;
-
+    update() {
         const now = new Date();
-        if (this.config.isLive) {
-            hours = now.getHours();
-            minutes = now.getMinutes();
-            seconds = now.getSeconds();
-            moonPhase = this.getMoonPhase(now);
-            
-            // Sync time slider with live time
-            document.getElementById('timeSlider').value = hours * 60 + minutes;
+        let h, m, s, mp;
+        if (this.config.isTimeLive) {
+            h = now.getHours(); m = now.getMinutes(); s = now.getSeconds();
+            document.getElementById('timeSlider').value = h * 60 + m;
         } else {
             const totalMins = this.config.manualTimeMinutes;
-            hours = Math.floor(totalMins / 60);
-            minutes = totalMins % 60;
-            seconds = 0;
-            moonPhase = this.config.manualMoonAge;
+            h = Math.floor(totalMins / 60); m = totalMins % 60; s = 0;
         }
-
-        // Format time display
-        const timeStr = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-        document.getElementById('currentTimeDisplay').innerText = timeStr;
-
-        // Format moon phase display
-        let phaseName = "New Moon";
-        if (moonPhase > 0.03 && moonPhase < 0.22) phaseName = "Waxing Crescent";
-        else if (moonPhase >= 0.22 && moonPhase <= 0.28) phaseName = "First Quarter";
-        else if (moonPhase > 0.28 && moonPhase < 0.47) phaseName = "Waxing Gibbous";
-        else if (moonPhase >= 0.47 && moonPhase <= 0.53) phaseName = "Full Moon";
-        else if (moonPhase > 0.53 && moonPhase < 0.72) phaseName = "Waning Gibbous";
-        else if (moonPhase >= 0.72 && moonPhase <= 0.78) phaseName = "Last Quarter";
-        else if (moonPhase > 0.78 && moonPhase < 0.97) phaseName = "Waning Crescent";
-        document.getElementById('moonPhaseDisplay').innerText = `${phaseName} (${Math.round(moonPhase * 100)}%)`;
-
-        const brightness = this.getCurrentBrightness(hours, minutes);
-        this.renderLEDs(hours, minutes, moonPhase, brightness);
+        
+        mp = this.config.isMoonLive ? this.getMoonPhase(now) : this.config.manualMoonAge;
+        
+        const timeDisplay = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        document.getElementById('currentTimeDisplay').innerText = timeDisplay;
+        document.getElementById('moonPhaseDisplay').innerText = 'Phase: ' + Math.round(mp * 100) + '%';
+        
+        this.render(h, m, mp, this.getBrightness(h, m));
     }
 
-    renderLEDs(hours, minutes, moonPhase, brightness) {
-        const x = this.config.ledCount;
-        const ctx = this.ctx;
+    render(h, m, mp, br) {
+        const x = this.config.ledCount, ctx = this.ctx;
         ctx.clearRect(0, 0, this.width, this.height);
-
-        // 1. Initialize LED color buffer with Black/Off
-        const ledBuffer = new Array(x).fill(null).map(() => ({ r: 0, g: 0, b: 0 }));
-
-        // 2. Calculate Moon Phase Arc (Background Layer 0)
-        // Illumination ratio 0.0 to 1.0
-        const illumRatio = 1.0 - Math.abs(1.0 - (2.0 * moonPhase));
-        const activeArcCount = Math.round(illumRatio * x);
-
-        if (activeArcCount > 0) {
-            // UK Northern Hemisphere orientation: Waxing grows from right side (approx 3 o'clock / index 3x/4)
-            const centerIndex = Math.round(3 * x / 4) % x;
-            const halfSpan = Math.floor(activeArcCount / 2);
-            const moonRgb = this.hexToRgb(this.config.colorMoonArc);
-
-            const fadeWidth = 20; // Number of LEDs to fade at the ends
-            for (let i = -halfSpan; i <= halfSpan; i++) {
-                const ledIdx = (centerIndex + i + x) % x;
-                
+        const buf = new Array(x).fill(null).map(() => ({ r: 0, g: 0, b: 0 }));
+        
+        const ratio = 1 - Math.abs(1 - 2 * mp), count = Math.round(ratio * x);
+        if (count > 0) {
+            let ang = this.config.moonArcAngleOffset;
+            if (this.config.moonArcRotationEnabled) {
+                const tm = this.config.isTimeLive ? (new Date().getHours() * 60 + new Date().getMinutes()) : this.config.manualTimeMinutes;
+                const rotOffset = (tm / 60 / this.config.moonArcRotationPeriod) * 360;
+                ang = (ang + (this.config.moonArcRotationDirection === 'cw' ? 1 : -1) * rotOffset + 360) % 360;
+            }
+            const ci = Math.round(((ang + 180) % 360) / 360 * x) % x, hs = Math.floor(count / 2), rgb = this.hexToRgb(this.config.colorMoonArc), fw = 20;
+            for (let i = -hs; i <= hs; i++) {
+                const idx = (ci + i + x) % x;
                 let intensity = 1.0;
-                if (activeArcCount < x) {
-                    // Calculate distance from ends for fading
-                    const distFromEnd = halfSpan - Math.abs(i);
-                    if (distFromEnd < fadeWidth) {
-                        intensity = distFromEnd / fadeWidth;
-                    }
-                }
-
-                // Blend with existing (for overlapping fades if needed, though here we just overwrite)
-                ledBuffer[ledIdx] = {
-                    r: Math.round(moonRgb.r * intensity),
-                    g: Math.round(moonRgb.g * intensity),
-                    b: Math.round(moonRgb.b * intensity)
-                };
+                if (count < x && hs - Math.abs(i) < fw) intensity = (hs - Math.abs(i)) / fw;
+                buf[idx] = { r: Math.round(rgb.r * intensity), g: Math.round(rgb.g * intensity), b: Math.round(rgb.b * intensity) };
             }
         }
 
-        // 3. Calculate Hour and Minute Hand Indices
-        // 6 o'clock is index 0, clockwise.
-        // 12 o'clock is index x/2.
-        const hoursFrom6 = ((hours - 6 + 12) % 12) + (minutes / 60.0);
-        const indexHour = Math.round((hoursFrom6 / 12.0) * x) % x;
-        const indexMinute = Math.round(((minutes / 60.0) * x) + (x / 2)) % x;
+        if (this.config.clockEnabled) {
+            const h6 = ((h - 6 + 12) % 12) + m / 60;
+            const ih = Math.round((h6 / 12) * x) % x;
+            const im = Math.round((m / 60 * x) + (x / 2)) % x;
+            const hRgb = this.hexToRgb(this.config.colorHour), mRgb = this.hexToRgb(this.config.colorMinute);
 
-        const hourRgb = this.hexToRgb(this.config.colorHour);
-        const minuteRgb = this.hexToRgb(this.config.colorMinute);
-
-        // 4. Overlap & Indicator Blending Rule
-        if (indexHour !== indexMinute) {
-            ledBuffer[indexHour] = hourRgb;
-            ledBuffer[indexMinute] = minuteRgb;
-        } else {
-            // Overlap condition: Minute color on center, faded hour color on adjacent left/right
-            ledBuffer[indexMinute] = minuteRgb;
-            const leftAdj = (indexMinute - 1 + x) % x;
-            const rightAdj = (indexMinute + 1) % x;
-            const fadedHour = { r: Math.round(hourRgb.r * 0.6), g: Math.round(hourRgb.g * 0.6), b: Math.round(hourRgb.b * 0.6) };
-            ledBuffer[leftAdj] = fadedHour;
-            ledBuffer[rightAdj] = fadedHour;
+            if (ih !== im) {
+                buf[ih] = hRgb; buf[im] = mRgb;
+            } else {
+                buf[im] = mRgb;
+                const fH = { r: hRgb.r * 0.6, g: hRgb.g * 0.6, b: hRgb.b * 0.6 };
+                buf[(im - 1 + x) % x] = fH; buf[(im + 1) % x] = fH;
+            }
         }
 
-        // 5. Draw LEDs onto Canvas Circular Ring with Brightness applied
-        const angleStep = (2 * Math.PI) / x;
-        // Since index 0 is at 6 o'clock (PI / 2 radians in standard canvas coords), we offset
-        const baseAngle = Math.PI / 2;
-
+        const base = Math.PI / 2;
         for (let i = 0; i < x; i++) {
-            // Clockwise movement around the circle
-            const angle = baseAngle + (i / x) * (2 * Math.PI);
-            const cx = this.centerX + this.radius * Math.cos(angle);
-            const cy = this.centerY + this.radius * Math.sin(angle);
-
-            const led = ledBuffer[i];
-            const finalR = Math.min(255, Math.round(led.r * brightness));
-            const finalG = Math.min(255, Math.round(led.g * brightness));
-            const finalB = Math.min(255, Math.round(led.b * brightness));
-
-            ctx.beginPath();
-            ctx.arc(cx, cy, x > 120 ? 3.5 : 6, 0, 2 * Math.PI);
-            
-            if (finalR > 0 || finalG > 0 || finalB > 0) {
-                ctx.fillStyle = `rgb(${finalR}, ${finalG}, ${finalB})`;
-                ctx.shadowColor = `rgb(${finalR}, ${finalG}, ${finalB})`;
+            const a = base + (i / x) * 2 * Math.PI, cx = this.centerX + this.radius * Math.cos(a), cy = this.centerY + this.radius * Math.sin(a), led = buf[i];
+            const r = Math.round(led.r * br), g = Math.round(led.g * br), b = Math.round(led.b * br);
+            ctx.beginPath(); ctx.arc(cx, cy, x > 120 ? 3.5 : 6, 0, 2 * Math.PI);
+            if (r + g + b > 0) {
+                ctx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
+                ctx.shadowColor = 'rgb(' + r + ',' + g + ',' + b + ')';
                 ctx.shadowBlur = 8;
             } else {
-                ctx.fillStyle = '#222222';
-                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#222'; ctx.shadowBlur = 0;
             }
             ctx.fill();
         }
     }
 
     hexToRgb(hex) {
-        const bigint = parseInt(hex.replace('#', ''), 16);
-        return {
-            r: (bigint >> 16) & 255,
-            g: (bigint >> 8) & 255,
-            b: bigint & 255
-        };
+        const b = parseInt(hex.replace('#', ''), 16);
+        return { r: (b >> 16) & 255, g: (b >> 8) & 255, b: b & 255 };
     }
 }
 
-// Initialize simulator on window load
 window.addEventListener('DOMContentLoaded', () => {
     window.moonClockSim = new MoonClockSimulator();
 });

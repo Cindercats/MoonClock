@@ -24,10 +24,16 @@ These settings are stored persistently (using ESP32 Preferences/LittleFS and loc
 | `duskHour` | Integer | `18` (6 PM) | Hour at which dimming starts (Manual mode). |
 | `dawnHour` | Integer | `6` (6 AM) | Hour at which dimming starts (Manual mode). |
 | `dimmingDuration` | Integer | `60` | Duration (in minutes) for the smooth linear dimming transition. |
+| `timerScheduleEnabled` | Boolean | `false` | Enable automated On/Off timer schedule. |
+| `timerOffHour` | Integer | `23` | Hour of day (0-23) to turn the LED strip completely Off. |
+| `timerOnHour` | Integer | `6` | Hour of day (0-23) to turn the LED strip back On. |
 | `latitude` | Float | `51.5074` | Latitude for dynamic sunrise/sunset time calculations (Default: London). |
 | `longitude` | Float | `-0.1278` | Longitude for dynamic sunrise/sunset time calculations (Default: London). |
-| `moonArcAngleOffset` | Float | `0.0` | Configurable arc orientation angle offset (0 to 360 degrees, 12 o'clock = 0°). |
-| `moonArcMode` | String | `"uk_hemisphere"`| Moon display mode: `"manual_angle"` or `"uk_hemisphere"`. |
+| `moonArcAngleOffset` | Float | `90.0` | Configurable arc orientation center angle offset (0 to 360 degrees, 12 o'clock = 0°, 3 o'clock = 90°). |
+| `moonArcRotationEnabled` | Boolean | `false` | Enable automated time-based rotation of the moon arc. |
+| `moonArcRotationDirection` | String | `"cw"` | Rotation direction: `"cw"` (clockwise) or `"ccw"` (anticlockwise). |
+| `moonArcRotationPeriod` | Float | `24.0` | Period in hours for one complete 360-degree rotation. |
+| `moonArcMode` | String | `"manual_angle"`| Moon display mode: `"manual_angle"` or `"uk_hemisphere"`. |
 
 ---
 

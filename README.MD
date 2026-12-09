@@ -32,3 +32,22 @@ Refactoring should be considered and reccommended where needed at each stage.
 No changes to existing code should be made outside of the requested change currently being handled.
 
 A test harness and set of tests should be written to ensure no functionality is broken during the writting
+
+---
+
+## Current Status: Phase 3 Complete
+
+### Accomplishments:
+1.  **Project Foundation**: Established folder structure and coding standards (`docs/DICTIONARY.md`).
+2.  **Core Mathematics**: Implemented circular mapping (index 0 at 6 o'clock) and lunar phase arc algorithms.
+3.  **Interactive Simulator**: Developed a full HTML5 Canvas visualizer (`simulator/index.html`) allowing real-time testing of:
+    *   Time mapping and hand positioning.
+    *   Moon phase expansion/contraction with soft-faded boundaries.
+    *   Brightness dimming logic.
+    *   LED overlap rules (Faded hour indicators when minute hand overlaps).
+4.  **Test Suite**: Created automated Node.js unit tests (`tests/simulator.test.js`) verifying math integrity.
+
+### Next Steps:
+*   **Phase 4**: Begin ESP32 Firmware implementation (PlatformIO).
+*   **Phase 5**: Web Configuration Interface integration on the hardware.
+

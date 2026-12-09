@@ -40,6 +40,10 @@
                         <button id="btnPauseTime">Pause / Manual</button>
                     </div>
                     <div class="control-row">
+                        <label for="clockEnabled">Show Clock Hands:</label>
+                        <input type="checkbox" id="clockEnabled" checked style="width: auto;">
+                    </div>
+                    <div class="control-row">
                         <label for="timeSlider">Fast Forward Time:</label>
                         <input type="range" id="timeSlider" min="0" max="1439" value="720">
                     </div>
@@ -52,11 +56,33 @@
                         <span id="moonPhaseDisplay">Full Moon (50%)</span>
                     </div>
                     <div class="control-row">
+                        <button id="btnLiveMoon">Live Moon</button>
+                        <button id="btnManualMoon" class="active">Manual Moon</button>
+                    </div>
+                    <div class="control-row">
                         <label for="moonSlider">Moon Age Slider:</label>
                         <input type="range" id="moonSlider" min="0" max="1" step="0.01" value="0.5">
                     </div>
+                    <div class="control-row">
+                        <label for="moonAngle">Center Angle (0-360°):</label>
+                        <input type="range" id="moonAngle" min="0" max="359" value="90">
+                    </div>
+                    <div class="control-row">
+                        <label for="moonRotate">Auto-Rotate:</label>
+                        <input type="checkbox" id="moonRotate" style="width: auto;">
+                    </div>
+                    <div class="control-row">
+                        <label for="moonRotateDir">Rotation Dir:</label>
+                        <select id="moonRotateDir" style="width: 120px;">
+                            <option value="cw">Clockwise</option>
+                            <option value="ccw">Anticlockwise</option>
+                        </select>
+                    </div>
+                    <div class="control-row">
+                        <label for="moonRotatePeriod">Period (Hours):</label>
+                        <input type="number" id="moonRotatePeriod" value="24" min="1" max="1000" style="width: 80px;">
+                    </div>
                 </div>
-
                 <div class="control-section">
                     <h3>LED & Color Configuration</h3>
                     <div class="control-row">
@@ -88,6 +114,18 @@
                         <input type="range" id="brightnessNight" min="0.0" max="0.5" step="0.02" value="0.1">
                     </div>
                     <div class="control-row">
+                        <label for="timerEnabled">Schedule Timer (On/Off):</label>
+                        <input type="checkbox" id="timerEnabled" style="width: auto;">
+                    </div>
+                    <div class="control-row">
+                        <label for="timerOffHour">Off Time (Hour):</label>
+                        <input type="number" id="timerOffHour" value="23" min="0" max="23" style="width: 80px;">
+                    </div>
+                    <div class="control-row">
+                        <label for="timerOnHour">On Time (Hour):</label>
+                        <input type="number" id="timerOnHour" value="6" min="0" max="23" style="width: 80px;">
+                    </div>
+                    <div class="control-row">
                         <label for="dimmingMode">Dimming Mode:</label>
                         <select id="dimmingMode">
                             <option value="manual">Manual Hours</option>
@@ -102,3 +140,4 @@
     <script src="simulator.js"></script>
 </body>
 </html>
+
