@@ -9,7 +9,7 @@
 // Pin assignments may vary depending on the chosen ESP32 board. 
 // Adjust these defaults as necessary for your final development board.
 
-#define LED_PIN             25       // Default WS2812B/WS2811 Data Pin
+#define LED_PIN             8        // Recommended GPIO 8 for ESP32-C3 Supermini
 #define LED_COLOR_ORDER     GRB      // Strip Color Ordering
 #define LED_CHIPSET         WS2812B  // Strip Chipset Type
 
