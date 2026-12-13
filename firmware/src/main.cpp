@@ -7,12 +7,14 @@
 #include <DNSServer.h>
 #include "Engine.h"
 #include "Config.h"
+#include "WebInterface.h"
+
 AsyncWebServer server(80);
 DNSServer dnsServer;
 Preferences preferences;
 
-// Global Variables
-CRGB leds[190]; // Max planned LEDs
+bool rebootRequired = false;
+CRGB leds[190];
 ConfigSettings config = {
     190, "#FF0000", "#00FF00", "#FFFFFF",
     1.0f, 0.1f, "internet", true,
@@ -21,119 +23,85 @@ ConfigSettings config = {
     51.5f, -0.1f, 0.0f
 };
 
-const char* setup_html =
-"<!DOCTYPE html><html><head><title>MoonClock Setup</title></head><body>"
-"<h2>WiFi Configuration</h2>"
-"<form method='POST' action='/save'>"
-"SSID:<br><input type='text' name='ssid'><br>"
-"Password:<br><input type='password' name='password'><br><br>"
-"<input type='submit' value='Save'>"
-"</form></body></html>";
+const char* setup_html = "<!DOCTYPE html><html><body><h2>WiFi Setup</h2><form method='POST' action='/save'>SSID:<br><input name='ssid'><br>Pass:<br><input name='password' type='password'><br><input type='submit' value='Save'></form></body></html>";
 
 void setup() {
     Serial.begin(115200);
-
-    // Initialize Preferences
     preferences.begin("moonclock", false);
-    // Load saved settings if they exist
     preferences.getBytes("config", &config, sizeof(config));
 
-    // Attempt connection with saved WiFi
     if (strlen(config.wifiSsid) > 0) {
         WiFi.begin(config.wifiSsid, config.wifiPassword);
         int retries = 0;
-        while (WiFi.status() != WL_CONNECTED && retries < 15) {
-            delay(500);
-            Serial.print(".");
-            retries++;
-        }
+        while (WiFi.status() != WL_CONNECTED && retries < 15) { delay(500); Serial.print("."); retries++; }
     }
 
-    // If connection failed or no credentials, start Captive Portal SoftAP
     if (WiFi.status() != WL_CONNECTED) {
-        Serial.println("WiFi connection failed. Starting Access Point...");
         WiFi.mode(WIFI_AP);
         WiFi.softAP("MoonClock_Setup");
-
-        // Redirect all DNS requests to the ESP32 IP address (192.168.4.1)
         dnsServer.start(53, "*", WiFi.softAPIP());
-
-        server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
-            request->send(200, "text/html", setup_html);
-        });
-
-        server.on("/save", HTTP_POST, [](AsyncWebServerRequest *request) {
-            if (request->hasParam("ssid", true) && request->hasParam("password", true)) {
-                String s = request->getParam("ssid", true)->value();
-                String p = request->getParam("password", true)->value();
-                strncpy(config.wifiSsid, s.c_str(), sizeof(config.wifiSsid));
-                strncpy(config.wifiPassword, p.c_str(), sizeof(config.wifiPassword));
-            preferences.putBytes("config", &config, sizeof(config));
-                request->send(200, "text/html", "Settings saved! Restarting clock...");
-    delay(1000);
-                ESP.restart();
-            } else {
-                request->send(400, "text/plain", "Invalid Input");
-}
+        server.on("/", HTTP_GET, [](AsyncWebServerRequest *r){ r->send(200, "text/html", setup_html); });
+        server.on("/save", HTTP_POST, [](AsyncWebServerRequest *r){
+            if (r->hasParam("ssid", true) && r->hasParam("password", true)) {
+                strncpy(config.wifiSsid, r->getParam("ssid", true)->value().c_str(), 32);
+                strncpy(config.wifiPassword, r->getParam("password", true)->value().c_str(), 64);
+                preferences.putBytes("config", &config, sizeof(config));
+                r->send(200, "text/plain", "Saved. Rebooting...");
+                rebootRequired = true;
+            }
         });
     } else {
-        Serial.print("Connected successfully! IP: ");
-        Serial.println(WiFi.localIP());
-
-        // Setup Web Routes
-        server.on("/config", HTTP_GET, [](AsyncWebServerRequest *request) {
-            StaticJsonDocument<512> doc;
+        server.on("/", HTTP_GET, [](AsyncWebServerRequest *r){ r->send_P(200, "text/html", index_html); });
+        server.on("/config", HTTP_GET, [](AsyncWebServerRequest *r){
+            StaticJsonDocument<1024> doc;
             doc["ledCount"] = config.ledCount;
             doc["clockEnabled"] = config.clockEnabled;
+            doc["moonArcAngleOffset"] = config.moonArcAngleOffset;
+            doc["moonArcRotationEnabled"] = config.moonArcRotationEnabled;
+            doc["moonArcRotationDirection"] = config.moonArcRotationDirection;
+            doc["moonArcRotationPeriod"] = config.moonArcRotationPeriod;
+            doc["brightnessDay"] = config.brightnessDay;
+            doc["brightnessNight"] = config.brightnessNight;
+            doc["colorHour"] = config.colorHour;
+            doc["colorMinute"] = config.colorMinute;
+            doc["colorMoonArc"] = config.colorMoonArc;
             doc["timerScheduleEnabled"] = config.timerScheduleEnabled;
-            String output;
-            serializeJson(doc, output);
-            request->send(200, "application/json", output);
+            doc["timerOffHour"] = config.timerOffHour;
+            doc["timerOnHour"] = config.timerOnHour;
+            String out; serializeJson(doc, out); r->send(200, "application/json", out);
         });
-
-        server.on("/update", HTTP_POST, [](AsyncWebServerRequest *request) {
-            if (request->hasParam("plain", true)) {
-                StaticJsonDocument<512> doc;
-                deserializeJson(doc, request->getParam("plain", true)->value());
-                config.ledCount = doc["ledCount"];
-                config.clockEnabled = doc["clockEnabled"];
-                config.timerScheduleEnabled = doc["timerScheduleEnabled"];
-                preferences.putBytes("config", &config, sizeof(config));
-                request->send(200, "text/plain", "OK");
+        server.on("/update", HTTP_POST, [](AsyncWebServerRequest *r){}, NULL, [](AsyncWebServerRequest *r, uint8_t *data, size_t len, size_t index, size_t total){
+            if (index == 0) {
+                StaticJsonDocument<1024> doc; deserializeJson(doc, (const char*)data, len);
+                if (doc.containsKey("ledCount")) config.ledCount = doc["ledCount"];
+                if (doc.containsKey("clockEnabled")) config.clockEnabled = doc["clockEnabled"];
+                if (doc.containsKey("moonArcAngleOffset")) config.moonArcAngleOffset = doc["moonArcAngleOffset"];
+                if (doc.containsKey("moonArcRotationEnabled")) config.moonArcRotationEnabled = doc["moonArcRotationEnabled"];
+                if (doc.containsKey("moonArcRotationDirection")) strncpy(config.moonArcRotationDirection, doc["moonArcRotationDirection"], sizeof(config.moonArcRotationDirection));
+                if (doc.containsKey("moonArcRotationPeriod")) config.moonArcRotationPeriod = doc["moonArcRotationPeriod"];
+                if (doc.containsKey("brightnessDay")) config.brightnessDay = doc["brightnessDay"];
+                if (doc.containsKey("brightnessNight")) config.brightnessNight = doc["brightnessNight"];
+                if (doc.containsKey("colorHour")) strncpy(config.colorHour, doc["colorHour"], 8);
+                if (doc.containsKey("colorMinute")) strncpy(config.colorMinute, doc["colorMinute"], 8);
+                if (doc.containsKey("colorMoonArc")) strncpy(config.colorMoonArc, doc["colorMoonArc"], 8);
+                if (doc.containsKey("timerScheduleEnabled")) config.timerScheduleEnabled = doc["timerScheduleEnabled"];
+                if (doc.containsKey("timerOffHour")) config.timerOffHour = doc["timerOffHour"];
+                if (doc.containsKey("timerOnHour")) config.timerOnHour = doc["timerOnHour"];
+                preferences.putBytes("config", &config, sizeof(config)); r->send(200, "text/plain", "OK");
             }
         });
     }
-
-    // 2. Hardware Setup
     FastLED.addLeds<LED_CHIPSET, LED_PIN, LED_COLOR_ORDER>(leds, config.ledCount);
-    FastLED.setBrightness(255);
-    Serial.println("MoonClock Firmware Initializing...");
-
     server.begin();
-    Serial.println("Web Server Started");
 }
 
 void loop() {
-    if (WiFi.status() != WL_CONNECTED) {
-        dnsServer.processNextRequest();
-    }
-
-    // Dummy time values for initialization proof
-    static int h = 12, m = 0;
-    float mp = 0.5f;
-    
-    // Render calculations
-    RGBColor buffer[config.ledCount];
-    float brightness = calculateCurrentBrightness(h, m, config);
-    generateLEDStripBuffer(h, m, mp, buffer, config.ledCount, config);
-
-    // Sync to FastLED Strip
-    for(int i = 0; i < config.ledCount; i++) {
-        leds[i] = CRGB((uint8_t)(buffer[i].r * brightness),
-                       (uint8_t)(buffer[i].g * brightness),
-                       (uint8_t)(buffer[i].b * brightness));
-    }
-    
-    FastLED.show();
-    delay(1000);
+    if (rebootRequired) { delay(1000); ESP.restart(); }
+    if (WiFi.status() != WL_CONNECTED) dnsServer.processNextRequest();
+    float mp = 0.5f; RGBColor buffer[190];
+    float br = calculateCurrentBrightness(12, 0, config);
+    generateLEDStripBuffer(12, 0, mp, buffer, config.ledCount, config);
+    for(int i=0; i<config.ledCount; i++) leds[i] = CRGB((uint8_t)(buffer[i].r*br), (uint8_t)(buffer[i].g*br), (uint8_t)(buffer[i].b*br));
+    FastLED.show(); delay(1000);
 }
+    
