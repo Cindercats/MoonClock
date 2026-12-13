@@ -27,19 +27,27 @@ The Moon Clock is an ESP32-based smart clock driving an addressable WS2812B/WS28
 - Implement simulation engine sharing identical math/logic.
 - Integrated Web GUI mock for color pickers and brightness sliders.
 
-### Phase 4: ESP32 Firmware Architecture [IN PROGRESS]
-- Setup PlatformIO / C++ project structure.
-- **Hardware Abstraction Layer (HAL)**: FastLED or Adafruit NeoPixel integration.
-- **NTP & Time Management**: Sync time using standard ESP32 `configTime` or `NTPClient`.
-- **Web Server & Config Storage**: AsyncWebServer + Preferences / LittleFS to store and serve configuration.
-- **LED Render Engine**: Layer blending engine (Moon phase background layer + Minute layer + Hour layer).
+### Phase 4: ESP32 Firmware Architecture [COMPLETED]
+- Ported validated math library to C++.
+- Configured PlatformIO for ESP32-C3 Supermini.
+- Integrated FastLED for hardware control.
 
-### Phase 5: Hardware Integration & Verification
-- Compile and flash to ESP32.
-- Verify WS2812B/WS2811 signal timing, LED count flexibility ($x$), power consumption safety.
-- Test web interface connectivity and persistent storage.
-
+### Phase 5: Web Configuration Interface & Persistence [COMPLETED]
+- Integrated ESPAsyncWebServer for remote control.
+- Implemented JSON API for real-time updates.
+- Used Preferences.h for non-volatile setting storage.
+- Created operating instructions for WiFi connectivity.
 ### Phase 6: Refactoring, Testing & Documentation Finalization
+- Final code review against `docs/DICTIONARY.md`.
+- Run full test suite.
+- Comprehensive inline comment review.
+
+---
+
+## Refactoring & Maintenance Guidelines
+- Every new function or variable MUST be registered in `docs/DICTIONARY.md` before implementation.
+- Unit tests must be updated/added for any modified logic.
+- Modular component structure must be preserved (Math/Logic -> HAL -> Web/UI).
 - Final code review against `docs/DICTIONARY.md`.
 - Run full test suite.
 - Comprehensive inline comment review.
