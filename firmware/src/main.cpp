@@ -61,5 +61,22 @@ void loop() {
     if (rebootRequired) ESP.restart();
     if (triggerFlash) { runFlashAnimation(); triggerFlash = false; }
     if (WiFi.status() != WL_CONNECTED) dnsServer.processNextRequest();
+
+    int h = 12, m = 0;
+    if (config.useManualTime) {
+        h = config.testHour;
+        m = config.testMinute;
+    }
+
+    float mp = 0.5f;
+    RGBColor buffer[190];
+    float br = calculateCurrentBrightness(h, m, config);
+    generateLEDStripBuffer(h, m, mp, buffer, config.ledCount, config);
+
+    FastLED.clear();
+    for(int i = 0; i < config.ledCount; i++) {
+        leds[i] = CRGB((uint8_t)(buffer[i].r * br), (uint8_t)(buffer[i].g * br), (uint8_t)(buffer[i].b * br));
+    }
+    FastLED.show();
     delay(1000);
-}
+}       
