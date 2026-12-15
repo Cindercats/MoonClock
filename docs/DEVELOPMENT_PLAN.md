@@ -12,31 +12,32 @@ The Moon Clock is an ESP32-based smart clock driving an addressable WS2812B/WS28
 
 ## Development Phases
 
-### Phase 1: Architecture, Data Dictionary & Folder Setup [COMPLETED]
+### Phase 1: Architecture, Data Dictionary & Folder Setup [IGNORE]
 - Establish directory layout and project governance.
 - Define `docs/DICTIONARY.md` containing all variables, functions, data structures, and configuration properties.
 - Establish test harness requirements and development rules.
 
-### Phase 2: Core Algorithm & Mathematical Library [COMPLETED]
+### Phase 2: Core Algorithm & Mathematical Library [UPDATE]
 - **LED Index Mapping**: Verified 6 o'clock index 0 mapping.
 - **Moon Phase Calculation**: Implemented UK-oriented arc expansion.
 - **Dusk/Daylight Brightness Interpolation**: Logic verified.
 
-### Phase 3: Interactive Graphical Web Simulator [COMPLETED]
+### Phase 3: Interactive Graphical Web Simulator [IGNORE]
 - Build HTML5 Canvas visualizer rendering an $x$-LED ring.
 - Implement simulation engine sharing identical math/logic.
 - Integrated Web GUI mock for color pickers and brightness sliders.
 
-### Phase 4: ESP32 Firmware Architecture [COMPLETED]
+### Phase 4: ESP32 Firmware Architecture
 - Ported validated math library to C++.
 - Configured PlatformIO for ESP32-C3 Supermini.
 - Integrated FastLED for hardware control.
 
-### Phase 5: Web Configuration Interface & Persistence [COMPLETED]
+### Phase 5: Web Configuration Interface & Persistence
 - Integrated ESPAsyncWebServer for remote control.
 - Implemented JSON API for real-time updates.
 - Used Preferences.h for non-volatile setting storage.
 - Created operating instructions for WiFi connectivity.
+
 ### Phase 6: Refactoring, Testing & Documentation Finalization
 - Final code review against `docs/DICTIONARY.md`.
 - Run full test suite.
