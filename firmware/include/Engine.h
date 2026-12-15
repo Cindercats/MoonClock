@@ -4,7 +4,11 @@
 #include <Arduino.h>
 #include "Config.h"
 
-struct RGBColor { uint8_t r; uint8_t g; uint8_t b; };
+struct RGBColor {
+    uint8_t r;
+    uint8_t g;
+    uint8_t b;
+};
 
 RGBColor hexToRgb(const char* hex);
 float calculateCurrentBrightness(int hour, int minute, ConfigSettings config);

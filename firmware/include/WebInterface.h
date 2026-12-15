@@ -18,8 +18,11 @@ const char index_html[] PROGMEM = R"rawliteral(
         <h2>Moon Clock Control</h2>
         
         <div style="background:#2a2a2a; padding:10px; border-radius:6px; margin-bottom:10px;">
-            <h3>Time & Hands</h3>
+            <h3>Time & Testing</h3>
             <div class="row"><label>Show Clock Hands:</label><input type="checkbox" id="clockEnabled"></div>
+            <div class="row"><label>Manual Hour (0-23):</label><input type="number" id="testHour" min="0" max="23"></div>
+            <div class="row"><label>Manual Minute (0-59):</label><input type="number" id="testMinute" min="0" max="59"></div>
+            <div class="row"><label>Use Manual Time:</label><input type="checkbox" id="useManualTime"></div>
         </div>
 
         <div style="background:#2a2a2a; padding:10px; border-radius:6px; margin-bottom:10px;">
@@ -55,6 +58,9 @@ const char index_html[] PROGMEM = R"rawliteral(
                 let res = await fetch('/config');
                 let data = await res.json();
                 document.getElementById('clockEnabled').checked = data.clockEnabled;
+                document.getElementById('testHour').value = data.testHour;
+                document.getElementById('testMinute').value = data.testMinute;
+                document.getElementById('useManualTime').checked = data.useManualTime;
                 document.getElementById('moonAngle').value = data.moonArcAngleOffset;
                 document.getElementById('moonRotate').checked = data.moonArcRotationEnabled;
                 document.getElementById('moonRotateDir').value = data.moonArcRotationDirection;
@@ -73,6 +79,9 @@ const char index_html[] PROGMEM = R"rawliteral(
         async function saveSettings() {
             let data = {
                 clockEnabled: document.getElementById('clockEnabled').checked,
+                testHour: parseInt(document.getElementById('testHour').value),
+                testMinute: parseInt(document.getElementById('testMinute').value),
+                useManualTime: document.getElementById('useManualTime').checked,
                 moonArcAngleOffset: parseFloat(document.getElementById('moonAngle').value),
                 moonArcRotationEnabled: document.getElementById('moonRotate').checked,
                 moonArcRotationDirection: document.getElementById('moonRotateDir').value,
@@ -106,4 +115,3 @@ const char index_html[] PROGMEM = R"rawliteral(
 )rawliteral";
 
 #endif
-    

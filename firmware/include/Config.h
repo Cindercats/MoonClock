@@ -3,9 +3,10 @@
 
 #include <Arduino.h>
 
-#define LED_PIN 8
-#define LED_COLOR_ORDER GRB
-#define LED_CHIPSET WS2812B
+#define LED_PIN             4
+#define LED_COLOR_ORDER     RGB
+#define LED_CHIPSET         WS2812B
+#define DEFAULT_LED_COUNT   196
 
 struct ConfigSettings {
     int ledCount;
