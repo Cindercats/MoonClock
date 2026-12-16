@@ -1,0 +1,11 @@
+#ifndef NETWORK_H
+#define NETWORK_H
+
+#include "Config.h"
+
+void loadConfig(ConfigSettings &config);
+void saveConfig(ConfigSettings &config);
+void initWiFi(ConfigSettings &config);
+void initWebServer(ConfigSettings &config);
+
+#endif

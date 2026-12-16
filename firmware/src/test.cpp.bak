@@ -1,0 +1,26 @@
+#include <Arduino.h>
+#include <FastLED.h>
+#include <WiFi.h>
+
+// Static test: a white arc with faded ends, no Wi-Fi, no clock
+#define LED_PIN 4
+#define NUM_LEDS 198
+
+CRGB leds[NUM_LEDS];
+
+void setup() {
+    FastLED.addLeds<WS2812B, LED_PIN, RGB>(leds, NUM_LEDS);
+    FastLED.setBrightness(64);
+    FastLED.setDither(DISABLE_DITHER);
+
+    for (int i = -49; i <= 49; i++) {
+        int level = min(255, (49 - abs(i)) * 255 / 20);
+        leds[99 + i] = CRGB(level, level, level);
+    }
+    WiFi.begin("GehannaNet", "CdcI3aNrt01!");
+}
+
+void loop() {
+    FastLED.show();  // same frame every second
+    delay(1000);
+}
