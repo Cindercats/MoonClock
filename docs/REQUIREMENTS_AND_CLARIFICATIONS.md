@@ -36,7 +36,7 @@ This document reviews the project specifications, documents key assumptions made
    - **Sizing**: At 50% moon phase, the arc covers roughly half of the LEDs.
    - **Fade Ends**: Instead of a hard boundary, the intensity of LEDs at both ends of the illuminated moon arc will softly fade to 0.
    - **Orientation**: Configurable via an offset angle (0° = 12 o'clock) or calculated automatically to represent Northern Hemisphere (UK) visual moon tilting (waxing starts from the right side).
-
+   
 3. **Hand Overlap and Multi-layer Render Order**:
    - **Layer 0 (Background)**: Moon phase arc (white or configurable color, faded edges).
    - **Layer 1 (Overlays)**: Hour and Minute indicators.
