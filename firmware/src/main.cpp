@@ -26,6 +26,9 @@ extern bool shouldRestart;
 // CHANGED: set by the web server when settings are saved
 extern volatile bool shouldRedraw;
 
+// CHANGED: how long the IP number stays on screen, in milliseconds
+#define IP_DISPLAY_MS 5000
+
 // Status light state tracking
 static unsigned long statusStartTime = 0;   // when status sequence began
 static bool statusSequenceStarted = false;  // whether status tracking has started
@@ -49,6 +52,37 @@ CRGB remapColorWW(uint8_t r, uint8_t g, uint8_t b) {
     return CRGB(g, r, b);
 }
 
+// CHANGED: shows the last number of the IP address as three groups of LEDs
+// (hundreds = red, tens = green, units = blue). A zero is one dim white LED
+void showIpNumber() {
+    int number = WiFi.localIP()[3];
+    int digits[3] = { number / 100, (number / 10) % 10, number % 10 };
+    CRGB colours[3] = { remapColorWW(128, 0, 0), remapColorWW(0, 128, 0), remapColorWW(0, 0, 128) };
+    // CHANGED: wider group gap, so it differs from the single gap between LEDs
+    const int GAP = 5;  // unlit LEDs between groups
+
+    // CHANGED: work out the total width so the number can be centred
+    int width = 2 * GAP;
+    for (int d = 0; d < 3; d++) width += 2 * max(digits[d], 1) - 1;
+
+    FastLED.clear();
+    int pos = NUM_LEDS / 2 - width / 2;  // CHANGED: centred on the middle of the strip
+    for (int d = 0; d < 3; d++) {
+        if (digits[d] == 0) {
+            leds[pos++] = remapColorWW(20, 20, 20);
+        } else {
+            // CHANGED: one unlit LED between each lit one
+            for (int i = 0; i < digits[d]; i++) {
+                leds[pos] = colours[d];
+                pos += 2;
+            }
+            pos--;  // no padding after the last LED in a group
+        }
+        pos += GAP;
+    }
+    FastLED.show();
+}
+
 // CHANGED: new function, replaces the fixed 0.5 phase
 // Moon phase from 0 to 1: 0 = new, 0.5 = full
 float calculateMoonPhase(time_t now) {
@@ -56,6 +90,22 @@ float calculateMoonPhase(time_t now) {
     const double LUNAR_MONTH = 29.530588853 * 86400.0;  // seconds
     double phase = fmod((double)now - KNOWN_NEW_MOON, LUNAR_MONTH) / LUNAR_MONTH;
     return (float)phase;
+}
+
+// CHANGED: new function, fades the strip from what it shows now to a new frame
+void fadeTo(const CRGB *target, int durationMs) {
+    static CRGB from[NUM_LEDS];
+    memcpy(from, leds, sizeof(from));
+    const int STEPS = 10;
+    for (int step = 1; step < STEPS; step++) {
+        for (int i = 0; i < NUM_LEDS; i++) {
+            leds[i] = blend(from[i], target[i], step * 255 / STEPS);
+        }
+        FastLED.show();
+        delay(durationMs / STEPS);
+    }
+    memcpy(leds, target, sizeof(from));
+    FastLED.show();
 }
 
 // CHANGED: returns true/false so the loop knows whether to retry
@@ -80,15 +130,27 @@ bool renderMoonClock() {
     ConfigSettings renderCfg = config;
     renderCfg.clockEnabled = config.displayTime;
 
-    generateLEDStripBuffer(displayHour, displayMinute, moonPhase,
-                           ledBuffer, config.ledCount, renderCfg);
-
     float br = calculateCurrentBrightness(displayHour, displayMinute, config);
-    for (int i = 0; i < config.ledCount && i < NUM_LEDS; i++) {
-        CRGB c = remapColorWW(ledBuffer[i].r, ledBuffer[i].g, ledBuffer[i].b);
-        leds[i] = CRGB(c.r * br, c.g * br, c.b * br);
+
+    // CHANGED: sweep if time has moved on by one minute, otherwise just fade
+    static int lastShown = -1;  // minutes after midnight
+    int total = displayHour * 60 + displayMinute;
+    bool sweep = lastShown >= 0 && (total - lastShown + 1440) % 1440 == 1;
+    int frames = sweep ? 8 : 1;
+
+    static CRGB target[NUM_LEDS];
+    memcpy(target, leds, sizeof(target));
+    for (int f = 1; f <= frames; f++) {
+        float t = sweep ? lastShown + (float)f / frames : total;
+        generateLEDStripBuffer(((int)t / 60) % 24, fmod(t, 60.0f), moonPhase,
+                               ledBuffer, min(config.ledCount, NUM_LEDS), renderCfg);
+        for (int i = 0; i < config.ledCount && i < NUM_LEDS; i++) {
+            CRGB c = remapColorWW(ledBuffer[i].r, ledBuffer[i].g, ledBuffer[i].b);
+            target[i] = CRGB(c.r * br, c.g * br, c.b * br);
+        }
+        fadeTo(target, sweep ? 160 : 600);  // milliseconds per frame
     }
-    FastLED.show();
+    lastShown = total;
     // CHANGED: report that the clock was drawn
     return true;
 }
@@ -98,16 +160,23 @@ void updateStatusLight() {
     bool connected = (WiFi.status() == WL_CONNECTED);
     bool inAP = (WiFi.status() == WL_NO_SSID_AVAIL);
 
+    // CHANGED: true while the IP number is on screen
+    static bool ipShowing = false;
+
     if (connected) {
         if (!statusSequenceStarted) {
             statusSequenceStarted = true;
             statusStartTime = now;
+            // CHANGED: show the IP number instead of the green light
+            showIpNumber();
+            ipShowing = true;
         }
-        if (now - statusStartTime <= 5000) {
-            // CHANGED: green now goes through the colour remap
-            leds[0] = remapColorWW(0, 128, 0);
+        if (ipShowing && now - statusStartTime > IP_DISPLAY_MS) {
+            // CHANGED: clear the number and ask for the clock to be redrawn
+            ipShowing = false;
+            FastLED.clear();
             FastLED.show();
-            return;
+            shouldRedraw = true;
         }
         return;
     } else if (inAP) {
@@ -168,7 +237,7 @@ void loop() {
 
     if (WiFi.status() == WL_CONNECTED &&
         statusSequenceStarted &&
-        millis() - statusStartTime > 5000) {
+        millis() - statusStartTime > IP_DISPLAY_MS) {  // CHANGED: uses the same setting
         // CHANGED: check every second and redraw when the minute changes
         static unsigned long lastCheck = 0;
         static unsigned long lastRender = 0;

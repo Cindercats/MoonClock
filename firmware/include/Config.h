@@ -55,6 +55,15 @@ struct ConfigSettings {
 
     // LED count
     int ledCount;
+
+    // CHANGED: day/night switching. New fields must stay at the end so that
+    // previously saved settings can still be read
+    bool useManualDayNight;  // false = use civil dawn and dusk
+    int dayStartMinutes;     // manual times, in minutes after midnight
+    int nightStartMinutes;
+
+    // CHANGED: false = arc follows the live moon, true = use moonArcAngleOffset
+    bool useManualArcAngle;
 };
 
 #endif

@@ -5,6 +5,10 @@
 #include <AsyncJson.h>
 #include <Preferences.h>
 #include "Network.h"
+#include "Engine.h"  // CHANGED: for today's day and night times
+#include <math.h>
+#include <time.h>
+#include <stddef.h>  // CHANGED: for offsetof
 #include "WebInterface.h"
 
 AsyncWebServer server(80);
@@ -26,7 +30,23 @@ void initWiFi(ConfigSettings &config) {
 void loadConfig(ConfigSettings &config) {
     preferences.begin("moonclock", false);
     size_t len = preferences.getBytes("config", &config, sizeof(config));
-    if (len != sizeof(config)) {
+    // CHANGED: settings saved by earlier versions are shorter, so keep them
+    const size_t FIRST_SIZE = offsetof(ConfigSettings, useManualDayNight);
+    const size_t SECOND_SIZE = offsetof(ConfigSettings, useManualArcAngle);
+    if (len == FIRST_SIZE || len == SECOND_SIZE) {
+        if (len == FIRST_SIZE) {
+            config.useManualDayNight = false;
+            config.dayStartMinutes = 6 * 60;
+            config.nightStartMinutes = 18 * 60;
+        }
+        config.useManualArcAngle = false;
+        saveConfig(config);
+    } else if (len != sizeof(config)) {
+        // CHANGED: defaults for the new settings
+        config.useManualDayNight = false;
+        config.dayStartMinutes = 6 * 60;
+        config.nightStartMinutes = 18 * 60;
+        config.useManualArcAngle = false;
         strcpy(config.wifiSsid, "");
         strcpy(config.wifiPassword, "");
         config.testHour = 12;
@@ -101,6 +121,14 @@ void initWebServer(ConfigSettings &config) {
             if (doc.containsKey("moonArcAngleOffset")) config.moonArcAngleOffset = doc["moonArcAngleOffset"];
             // CHANGED: keep the LED count within the size of the LED arrays
             config.ledCount = constrain(config.ledCount, 1, NUM_LEDS);
+                // CHANGED: day/night and location settings
+            // CHANGED: live or manual moon angle
+            if (doc.containsKey("useManualArcAngle")) config.useManualArcAngle = doc["useManualArcAngle"];
+            if (doc.containsKey("useManualDayNight")) config.useManualDayNight = doc["useManualDayNight"];
+            if (doc["dayStartMinutes"].is<int>()) config.dayStartMinutes = constrain(doc["dayStartMinutes"].as<int>(), 0, 1439);
+            if (doc["nightStartMinutes"].is<int>()) config.nightStartMinutes = constrain(doc["nightStartMinutes"].as<int>(), 0, 1439);
+            if (doc["latitude"].is<float>()) config.latitude = constrain(doc["latitude"].as<float>(), -90.0f, 90.0f);
+            if (doc["longitude"].is<float>()) config.longitude = constrain(doc["longitude"].as<float>(), -180.0f, 180.0f);
             saveConfig(config);
             shouldRedraw = true;  // CHANGED: update the LEDs straight away
             request->send(200, "application/json", "{\"status\":\"ok\"}");
@@ -127,6 +155,19 @@ void initWebServer(ConfigSettings &config) {
         doc["displayTime"] = config.displayTime;
         // CHANGED: send the arc angle so the form can show it
         doc["moonArcAngleOffset"] = config.moonArcAngleOffset;
+        // CHANGED: day/night and location settings, plus the times in use today
+        doc["useManualDayNight"] = config.useManualDayNight;
+        doc["dayStartMinutes"] = config.dayStartMinutes;
+        doc["nightStartMinutes"] = config.nightStartMinutes;
+        doc["latitude"] = config.latitude;
+        doc["longitude"] = config.longitude;
+        int dayStart, nightStart;
+        getDayNightTimes(config, dayStart, nightStart);
+        doc["todayDayStart"] = dayStart;
+        doc["todayNightStart"] = nightStart;
+        // CHANGED: live moon angle setting and its current value
+        doc["useManualArcAngle"] = config.useManualArcAngle;
+        doc["liveArcAngle"] = (int)round(getLiveMoonAngle(config.latitude, config.longitude, time(nullptr)));
         String out;
         serializeJson(doc, out);
         request->send(200, "application/json", out);
