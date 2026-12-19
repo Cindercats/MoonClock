@@ -5,6 +5,14 @@
 #define NUM_LEDS 198
 #define DEFAULT_LED_COUNT 198
 
+// CHANGED: a date to celebrate every year (month 0 = unused)
+#define MAX_DATES 6
+struct SpecialDate {
+    int month;
+    int day;
+    char colour[8];
+};
+
 struct ConfigSettings {
     // WiFi
     char wifiSsid[64];
@@ -64,6 +72,30 @@ struct ConfigSettings {
 
     // CHANGED: false = arc follows the live moon, true = use moonArcAngleOffset
     bool useManualArcAngle;
+
+    // CHANGED: which effects are switched on, one bit each (see Effects.h)
+    int effectFlags;
+
+    // CHANGED: the chime only sounds between these hours (inclusive, 0-23)
+    int chimeFromHour;
+    int chimeToHour;
+
+    // CHANGED: your own special dates
+    SpecialDate specialDates[MAX_DATES];
+
+    // CHANGED: rain ripple settings
+    int rainThreshold;      // % chance of rain that triggers it
+    int rainEveryMinutes;   // how often it plays
+    int rainSeconds;        // how long it lasts
+
+    // CHANGED: operating hours (ints, to keep saved settings compatible)
+    int operatingEnabled;   // 1 = only on between onMinutes and offMinutes
+    int onMinutes;          // minutes after midnight
+    int offMinutes;
+
+    // CHANGED: the local time zone for the chosen location, in minutes east of UTC.
+    // It is looked up from the internet and kept here for when there is no connection
+    int tzOffsetMinutes;
 };
 
 #endif
