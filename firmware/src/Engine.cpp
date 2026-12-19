@@ -115,7 +115,26 @@ float calculateCurrentBrightness(int hour, int minute, ConfigSettings config) {
     int t = hour * 60 + minute;
     bool isDay = (dayStart <= nightStart) ? (t >= dayStart && t < nightStart)
                                           : (t >= dayStart || t < nightStart);
-    return isDay ? config.brightnessDay : config.brightnessNight;
+
+    // CHANGED: change gradually over the 10 minutes around dawn and dusk (the same
+    // window as the glow), instead of jumping from the night to the day level
+    const int RAMP = 5;  // minutes either side
+    int length = (nightStart - dayStart + 1440) % 1440;
+    float night = config.brightnessNight, day = config.brightnessDay;
+    if (nightStart != dayStart && length != 0) {
+        // minutes since the switchover, wrapping across midnight
+        int sinceDawn = ((t - dayStart + 720 + 1440) % 1440) - 720;
+        int sinceDusk = ((t - nightStart + 720 + 1440) % 1440) - 720;
+        float x = -1.0f;  // 0 = night level, 1 = day level
+        if (abs(sinceDawn) < RAMP) x = (sinceDawn + RAMP) / (2.0f * RAMP);
+        else if (abs(sinceDusk) < RAMP) x = 1.0f - (sinceDusk + RAMP) / (2.0f * RAMP);
+        if (x >= 0.0f) {
+            // steps look even to the eye when the change is multiplied rather than added
+            if (night > 0.0f && day > 0.0f) return night * powf(day / night, x);
+            return night + (day - night) * x;
+        }
+    }
+    return isDay ? day : night;
 }
 
 void generateLEDStripBuffer(int hour, float minute, float moonPhase, RGBColor* ledBuffer, int ledCount, ConfigSettings config) {
