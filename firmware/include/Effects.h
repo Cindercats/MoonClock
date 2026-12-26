@@ -9,7 +9,7 @@ void setTimer(long seconds);  // 0 cancels
 long timerRemaining();        // seconds left, 0 if no timer
 bool ringBusy();              // true while a timer or celebration has the ring
 
-void requestDemo(int effect);  // called by the web page's test buttons
+void requestDemo(int effect);  // the web page's test buttons
 bool updateEffects(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &config, bool force = false);
 
 #endif

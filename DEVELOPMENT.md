@@ -25,11 +25,26 @@ Run the tests before every upload:
 | `test_logic` | Moon and sun maths, the brightness ramp, time helpers, hand positions, drawing the ring, Wi-Fi status and the snow chance |
 | `test_engine` | The whole picture for a given time and moon |
 | `test_settings` | Saving, loading, limits, and moving settings from old versions |
+| `test_inbox` | Settings and requests passing from the web server to the main loop |
 | `test_pagan` | The pagan dates, time zones and moon nights |
 | `test_update` | Which update files are accepted, and the password lock |
 
 GitHub also runs the tests, `check_web.py` and the firmware build after every push
 (`.github/workflows/checks.yml`). The results are on the repository's Actions tab.
+
+## Two things at once: the web server and the main loop
+
+The web server and the weather lookup run at the same time as the main loop. They must not touch the clock's variables.
+Everything passes through one `Inbox` (`lib/MoonLogic/Inbox.h`, made in `main.cpp`, included with `ClockInbox.h`):
+
+- **Reading settings** outside the main loop: `inbox.settings()` gives a complete copy, including the newest save.
+- **Changing settings:** `inbox.changeSettings(...)`. Only `collectInbox` in `main.cpp` changes `config`, between frames.
+  It also saves the settings to flash and redraws.
+- **Asking for something:** `inbox.ask(ASK_TIMER, seconds)`, and the same for power, tests, restart and reset. To add a
+  request, add it to the `Request` list and handle it in `collectInbox`.
+- **Telling the web page something:** add it to `ClockStatus`, which the main loop publishes.
+
+The main loop's own code (drawing, effects, power) can read `config` directly.
 
 ## Adding a setting
 

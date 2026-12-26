@@ -2,15 +2,15 @@
 
 // --- Countdown timer ---
 const unsigned long FLASH_MS = 10000;          // how long to flash at the end
-static volatile long timerRequest = -1;        // seconds asked for, -1 = nothing new
-static volatile unsigned long countdownStart = 0;
-static volatile unsigned long timerMs = 0;     // 0 = no timer
+static long timerRequest = -1;        // seconds asked for, -1 = nothing new
+static unsigned long countdownStart = 0;
+static unsigned long timerMs = 0;     // 0 = no timer
 static unsigned long flashMs = FLASH_MS;
 
 void setTimer(long seconds) { timerRequest = seconds; }
 
 long timerRemaining() {
-    if (timerRequest > 0) return timerRequest;
+    if (timerRequest >= 0) return timerRequest;  // about to start, or about to be cancelled
     unsigned long age = millis() - countdownStart;
     return (timerMs && age < timerMs) ? (timerMs - age + 999) / 1000 : 0;
 }

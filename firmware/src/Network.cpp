@@ -5,6 +5,7 @@
 #include "PrefsStore.h"
 #include "Settings.h"
 #include "Network.h"
+#include "ClockInbox.h"
 #include "Weather.h"
 #include "Pagan.h"
 #include "FirmwareUpdate.h"
@@ -16,14 +17,8 @@
 #include "WebInterface.h"
 
 AsyncWebServer server(80);
-bool shouldRestart = false;
-volatile bool factoryReset = false;  // set by the web page
-extern volatile int powerRequest;  // Power.cpp
-extern volatile bool clockPower;
-// Tells loop() to redraw the LEDs after a save
-volatile bool shouldRedraw = false;
 
-void initWiFi(ConfigSettings &config) {
+void initWiFi(const ConfigSettings &config) {
     if (strlen(config.wifiSsid) > 0) {
         WiFi.mode(WIFI_STA);
         WiFi.begin(config.wifiSsid, config.wifiPassword);
@@ -44,7 +39,7 @@ void loadConfig(ConfigSettings &config) {
     loadSettings(store, config);
 }
 
-void saveConfig(ConfigSettings &config) {
+void saveConfig(const ConfigSettings &config) {
     PrefsStore store;
     saveSettings(store, config);
 }
@@ -56,29 +51,31 @@ void eraseConfig() {
     store.clear();
 }
 
-void initWebServer(ConfigSettings &config) {
+// The web server runs in its own task. It must not touch the clock's variables: it reads
+// and changes settings, and leaves requests, through the inbox.
+void initWebServer() {
     server.on("/", HTTP_GET, [](AsyncWebServerRequest * request) {
         request->send_P(200, "text/html", index_html);
     });
 
     // The page's Save buttons send their settings here as JSON
     AsyncCallbackJsonWebHandler *updateHandler = new AsyncCallbackJsonWebHandler("/update",
-        [&config](AsyncWebServerRequest * request, JsonVariant & json) {
+        [](AsyncWebServerRequest * request, JsonVariant & json) {
             if (!json.is<JsonObject>()) {
                 request->send(400, "application/json", "{\"status\":\"bad request\"}");
                 return;
             }
             JsonObject doc = json.as<JsonObject>();
-            applySettingsJson(doc, config);  // checks types and keeps numbers within limits
-            saveConfig(config);
+            // checks types and keeps numbers within limits. loop() then saves and redraws
+            inbox.changeSettings([&doc](ConfigSettings &settings) { applySettingsJson(doc, settings); });
             // Restart to join a newly entered network
-            if (doc.containsKey("wifiSsid")) shouldRestart = true;
-            shouldRedraw = true;  // update the LEDs straight away
+            if (doc.containsKey("wifiSsid")) inbox.ask(ASK_RESTART);
             request->send(200, "application/json", "{\"status\":\"ok\"}");
         }, 4096);  // the default 1 KB is too small for all the settings
     server.addHandler(updateHandler);
 
-    server.on("/config", HTTP_GET, [&config](AsyncWebServerRequest * request) {
+    server.on("/config", HTTP_GET, [](AsyncWebServerRequest * request) {
+        const ConfigSettings config = inbox.settings();
         StaticJsonDocument<4096> doc;
         char paganText[64] = "";  // must outlive the JSON below
         JsonObject root = doc.to<JsonObject>();
@@ -92,7 +89,7 @@ void initWebServer(ConfigSettings &config) {
         root["liveArcAngle"] = (int)round(getLiveMoonAngle(config.latitude, config.longitude, time(nullptr)));
         root["rainChance"] = rainChance();
         root["snowChance"] = snowChance();
-        root["clockOn"] = clockPower;
+        root["clockOn"] = inbox.isOn();
         root["firmwareVersion"] = MOONCLOCK_BUILD_NAME;
         root["updatePasswordSet"] = updatePasswordSet();
         struct tm now = {};
@@ -131,45 +128,45 @@ void initWebServer(ConfigSettings &config) {
         String name = request->hasParam("effect") ? request->getParam("effect")->value() : String("stars");
         if (name.startsWith("pagan")) {  // "pagan0" to "pagan10": one for each PaganKind
             int kind = constrain(name.substring(5).toInt(), 0, PAGAN_KIND_COUNT - 1);
-            requestDemo(EFFECT_PAGAN_TEST + kind);
+            inbox.ask(ASK_DEMO, EFFECT_PAGAN_TEST + kind);
             request->send(200, "application/json", "{\"status\":\"ok\"}");
             return;
         }
-        requestDemo(name == "rain" ? EFFECT_RAIN : name == "snow" ? EFFECT_SNOW : name == "dates" ? EFFECT_DATES : name == "xmas" ? EFFECT_XMAS : name == "newyear" ? EFFECT_NEWYEAR : name == "timer" ? EFFECT_TIMER : name == "fullmoon" ? EFFECT_FULLMOON : name == "glow" ? EFFECT_GLOW : name == "chime" ? EFFECT_CHIME : name == "shooting" ? EFFECT_SHOOTING : EFFECT_STARS);
+        inbox.ask(ASK_DEMO, name == "rain" ? EFFECT_RAIN : name == "snow" ? EFFECT_SNOW : name == "dates" ? EFFECT_DATES : name == "xmas" ? EFFECT_XMAS : name == "newyear" ? EFFECT_NEWYEAR : name == "timer" ? EFFECT_TIMER : name == "fullmoon" ? EFFECT_FULLMOON : name == "glow" ? EFFECT_GLOW : name == "chime" ? EFFECT_CHIME : name == "shooting" ? EFFECT_SHOOTING : EFFECT_STARS);
         request->send(200, "application/json", "{\"status\":\"ok\"}");
     });
 
     // Countdown timer: POST starts or cancels, GET reports time left
     server.on("/timer", HTTP_POST, [](AsyncWebServerRequest * request) {
         long minutes = request->hasParam("minutes") ? request->getParam("minutes")->value().toInt() : 0;
-        setTimer(constrain(minutes, 0L, 180L) * 60);
+        inbox.ask(ASK_TIMER, constrain(minutes, 0L, 180L) * 60);
         request->send(200, "application/json", "{\"status\":\"ok\"}");
     });
     server.on("/timer", HTTP_GET, [](AsyncWebServerRequest * request) {
-        request->send(200, "application/json", "{\"remaining\":" + String(timerRemaining()) + "}");
+        request->send(200, "application/json", "{\"remaining\":" + String(inbox.timerLeft()) + "}");
     });
 
     // Factory reset, done by loop() after this reply has been sent. It needs the update password
     server.on("/reset", HTTP_POST, [](AsyncWebServerRequest * request) {
         if (!requireUpdatePassword(request)) return;
-        factoryReset = true;
+        inbox.ask(ASK_RESET);
         request->send(200, "application/json", "{\"status\":\"resetting\"}");
     });
 
     // A hidden address (not on the web page) that previews the surprise
     server.on("/birthday", HTTP_GET, [](AsyncWebServerRequest * request) {
-        requestDemo(EFFECT_BIRTHDAY);
+        inbox.ask(ASK_DEMO, EFFECT_BIRTHDAY);
         request->send(200, "text/plain", "Surprise playing!");
     });
 
     // Manual on/off button
     server.on("/power", HTTP_POST, [](AsyncWebServerRequest * request) {
         String state = request->hasParam("state") ? request->getParam("state")->value() : String("toggle");
-        powerRequest = state == "on" ? 1 : state == "off" ? 0 : (clockPower ? 0 : 1);
+        inbox.ask(ASK_POWER, state == "on" ? 1 : state == "off" ? 0 : (inbox.isOn() ? 0 : 1));
         request->send(200, "application/json", "{\"status\":\"ok\"}");
     });
     server.on("/power", HTTP_GET, [](AsyncWebServerRequest * request) {
-        request->send(200, "application/json", clockPower ? "{\"on\":true}" : "{\"on\":false}");
+        request->send(200, "application/json", inbox.isOn() ? "{\"on\":true}" : "{\"on\":false}");
     });
 
     initFirmwareUpdate(server);  // wireless program update

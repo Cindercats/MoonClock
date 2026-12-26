@@ -1,7 +1,7 @@
 #include <time.h>
 #include <stdlib.h>
 #include "ClockParts.h"
-#include "Network.h"
+#include "ClockInbox.h"
 #include "Weather.h"
 #include "TimeUtil.h"
 
@@ -15,11 +15,10 @@ void updateTimezone() {
 
     int offset;
     if (!weatherTimezone(offset) || offset == config.tzOffsetMinutes) return;
-    config.tzOffsetMinutes = offset;
+    inbox.changeSettings([offset](ConfigSettings &settings) { settings.tzOffsetMinutes = offset; });
     char tz[24];
     makeTimezone(offset, tz, sizeof(tz));
     setenv("TZ", tz, 1);
     tzset();
-    saveConfig(config);
-    shouldRedraw = true;  // redraw with the new local time
+    // the main loop now collects the change, saves it and redraws with the new local time
 }

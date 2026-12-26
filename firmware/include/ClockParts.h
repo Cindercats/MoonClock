@@ -19,17 +19,15 @@
 // The picture, and the settings (defined in main.cpp)
 extern CRGB leds[NUM_LEDS];
 extern CRGB clockFrame[NUM_LEDS];      // the clock without any effects
-extern ConfigSettings config;
+extern ConfigSettings config;           // only main.cpp changes it. Everyone else goes through the Inbox
 extern RGBColor ledBuffer[NUM_LEDS];
 
-// Set by the web server (Network.cpp)
-extern bool shouldRestart;
-extern volatile bool factoryReset;
-extern volatile bool shouldRedraw;     // redraw the clock straight away
+// main.cpp
+extern bool shouldRedraw;              // redraw the clock straight away
 
 // Power.cpp
-extern volatile bool clockPower;       // the ring is dark when off, but Wi-Fi and the web page keep running
-extern volatile int powerRequest;      // from the web page: 0 = off, 1 = on, -1 = nothing
+extern bool clockPower;                // the ring is dark when off, but Wi-Fi and the web page keep running
+void requestPower(bool on);            // the web page's button
 void updatePower(unsigned long now);
 
 // Timezone.cpp

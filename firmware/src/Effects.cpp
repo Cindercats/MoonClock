@@ -1,5 +1,4 @@
 #include "EffectParts.h"
-#include "Weather.h"
 #include "Pagan.h"
 
 // The effects themselves are in the Effect*.cpp files. This file decides which one
@@ -8,7 +7,7 @@
 const unsigned long DEMO_MS = 15000;      // length of the web page test
 const unsigned long FRAME_MS = 30;        // time between animation frames
 
-static volatile int demoRequested = 0;    // which effect to test
+static int demoRequested = 0;    // which effect to test
 
 void requestDemo(int effect) { demoRequested = effect; }
 
@@ -45,7 +44,6 @@ bool updateEffects(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &con
         return true;
     }
 
-    startWeather(config);  // does nothing after the first call
     if (demoRequested == EFFECT_RAIN || demoRequested == EFFECT_SNOW) {
         if (demoRequested == EFFECT_SNOW) startSnowTest(config, now);
         else startRainTest(config, now);

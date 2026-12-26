@@ -3,7 +3,7 @@
 Reviewed on 26 December 2026 at version 0.24.2: the firmware, web page, tools and tests. The
 findings come from reading the code, plus compiler warnings and a few calculations. None has been reproduced on a clock.
 
-**Progress:** steps 1 and 2 are done. In step 1, S1, S4, S5, S6 and the factory reset part of S3 are fixed. They were checked on a computer
+**Progress:** steps 1 to 3 are done. In step 1, S1, S4, S5, S6 and the factory reset part of S3 are fixed. They were checked on a computer
 with stand-ins for the hardware, comparing the old and new code, and still need checking on a clock.
 
 ## Overall
@@ -70,10 +70,14 @@ so a later problem can be traced to one kind of change.
 - Delete the out-of-date files, mark the first version's planning documents as history, and correct `DEVELOPMENT.md` (R12, R13).
 - Run the tests, the build and `check_web.py` automatically on GitHub for every push.
 
-### Step 3: one owner for the settings (S2, R11)
-- The web server puts a request in a queue; the main loop applies it between frames.
+### Step 3: one owner for the settings (done: S2 and the shared variables in R11)
+- The web server leaves changes in an inbox with a lock; the main loop collects them between frames. This replaced the
+  queue first planned, because the page reads its settings back straight after a save and must see the new ones.
 - The main loop is then the only code that changes `config`, so no half-finished save can be drawn.
-- Timer, power and test requests use the same queue instead of separate shared variables.
+- Timer, power, test, restart and reset requests use the same inbox instead of separate shared variables.
+- Also fixed: a save made in the last second before a restart is kept, and a timer cancelled while the clock is off no
+  longer shows time left.
+- The solstice and equinox dates fetched from the internet are still shared without a lock (`Pagan.cpp`).
 
 ### Step 4: a shared toolkit for effects (R1 to R5)
 - `FrameContext`: worked out once per frame and passed to every effect. It holds the local time, brightness, night,

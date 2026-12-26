@@ -2,6 +2,7 @@
 #include <WiFi.h>
 #include <time.h>
 #include "ClockParts.h"
+#include "ClockInbox.h"
 #include "Network.h"
 #include "Version.h"
 #include "Effects.h"
@@ -13,11 +14,41 @@ CRGB leds[NUM_LEDS];
 CRGB clockFrame[NUM_LEDS];  // the clock without any effects
 ConfigSettings config;
 RGBColor ledBuffer[NUM_LEDS];
+bool shouldRedraw = false;
+Inbox<TaskLock> inbox;      // settings and requests from the web server
+
+// Collects what the web server has left since the last time round. This is the only place
+// the settings change while the clock is running
+static void collectInbox() {
+    Requests requests;
+    if (inbox.collect(config, requests)) {
+        saveConfig(config);
+        shouldRedraw = true;
+    }
+    if (requests.asked[ASK_POWER]) requestPower(requests.value[ASK_POWER] != 0);
+    if (requests.asked[ASK_TIMER]) setTimer(requests.value[ASK_TIMER]);
+    if (requests.asked[ASK_DEMO]) requestDemo((int)requests.value[ASK_DEMO]);
+
+    ClockStatus status;
+    status.on = clockPower;
+    status.timerLeft = timerRemaining();
+    inbox.publish(status);
+
+    // Both come after the settings have been saved
+    if (requests.asked[ASK_RESET] || requests.asked[ASK_RESTART]) {
+        bool reset = requests.asked[ASK_RESET];
+        delay(1000);  // lets the web page receive its reply
+        if (inbox.collect(config, requests)) saveConfig(config);  // anything saved in that second
+        if (reset || requests.asked[ASK_RESET]) eraseConfig();
+        ESP.restart();
+    }
+}
 
 void setup() {
     Serial.begin(115200);
     Serial.println("Moon Clock " MOONCLOCK_BUILD_NAME);
     loadConfig(config);
+    inbox.begin(config);
 
     // Use RGB template (standard) and remap colors in software
     FastLED.addLeds<WS2812B, LED_PIN, RGB>(leds, NUM_LEDS);
@@ -35,28 +66,15 @@ void setup() {
     char tz[24];
     makeTimezone(config.tzOffsetMinutes, tz, sizeof(tz));
     configTzTime(tz, "pool.ntp.org", "time.nist.gov");
-    initWebServer(config);
-    startWeather(config);  // also looks up the time zone for the chosen location
+    initWebServer();
+    startWeather();  // also looks up the time zone for the chosen location
     startPaganDates();     // collects the solstice and equinox dates
 }
 
 void loop() {
     updateStatusLight();
     updateTimezone();
-
-    // Factory reset from the web page
-    if (factoryReset) {
-        factoryReset = false;
-        delay(1000);  // lets the web page receive its reply
-        eraseConfig();
-        ESP.restart();
-    }
-
-    if (shouldRestart) {
-        shouldRestart = false;
-        delay(1000);
-        ESP.restart();
-    }
+    collectInbox();
 
     // After 10 minutes in setup mode with nobody connected, try the
     // saved network again (for example after a power cut)
