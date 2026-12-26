@@ -14,7 +14,7 @@ The Moon Clock is an ESP32-based smart clock driving an addressable WS2812B/WS28
 
 ### Phase 1: Architecture, Data Dictionary & Folder Setup [IGNORE]
 - Establish directory layout and project governance.
-- Define `docs/DICTIONARY.md` containing all variables, functions, data structures, and configuration properties.
+- Define `planning/DICTIONARY.md` containing all variables, functions, data structures, and configuration properties.
 - Establish test harness requirements and development rules.
 
 ### Phase 2: Core Algorithm & Mathematical Library [UPDATE]
@@ -39,33 +39,33 @@ The Moon Clock is an ESP32-based smart clock driving an addressable WS2812B/WS28
 - Created operating instructions for WiFi connectivity.
 
 ### Phase 6: Refactoring, Testing & Documentation Finalization
-- Final code review against `docs/DICTIONARY.md`.
+- Final code review against `planning/DICTIONARY.md`.
 - Run full test suite.
 - Comprehensive inline comment review.
 
 ---
 
 ## Refactoring & Maintenance Guidelines
-- Every new function or variable MUST be registered in `docs/DICTIONARY.md` before implementation.
+- Every new function or variable MUST be registered in `planning/DICTIONARY.md` before implementation.
 - Unit tests must be updated/added for any modified logic.
 - Modular component structure must be preserved (Math/Logic -> HAL -> Web/UI).
-- Final code review against `docs/DICTIONARY.md`.
+- Final code review against `planning/DICTIONARY.md`.
 - Run full test suite.
 - Comprehensive inline comment review.
 
 ---
 
 ## Refactoring & Maintenance Guidelines
-- Every new function or variable MUST be registered in `docs/DICTIONARY.md` before implementation.
+- Every new function or variable MUST be registered in `planning/DICTIONARY.md` before implementation.
 - Unit tests must be updated/added for any modified logic.
 - Modular component structure must be preserved (Math/Logic -> HAL -> Web/UI).
-- Final code review against `docs/DICTIONARY.md`.
+- Final code review against `planning/DICTIONARY.md`.
 - Run full test suite.
 - Comprehensive inline comment review.
 
 ---
 
 ## Refactoring & Maintenance Guidelines
-- Every new function or variable MUST be registered in `docs/DICTIONARY.md` before implementation.
+- Every new function or variable MUST be registered in `planning/DICTIONARY.md` before implementation.
 - Unit tests must be updated/added for any modified logic.
 - Modular component structure must be preserved (Math/Logic -> HAL -> Web/UI).
