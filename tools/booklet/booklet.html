@@ -91,7 +91,7 @@
       <p>The setup network has no password, so do this when you are nearby and finish promptly. If nobody is connected to it for 10 minutes and a network is already saved, the clock restarts and tries that network again.</p>
       <p><b>Moving to a new network:</b> power the clock where the old network is out of reach, then follow the steps above.</p>
       <h1>Finding the web page</h1>
-      <p>When the clock joins your network, it shows the last number of its IP address for 5 seconds, centred at the top of the ring.</p>
+      <p>When the clock starts and joins your network, it shows the last number of its IP address for 5 seconds, centred at the top of the ring. It shows it again if the number changes.</p>
       <table>
         <tr><th style="width:50%">Colour</th><th>Digit</th></tr>
         <tr><td>Red</td><td>Hundreds</td></tr>
@@ -191,7 +191,7 @@
       </ul>
       <p>These all play for 20 seconds at 5, 20, 35 and 50 minutes past the hour, within the chime hours. Your own date takes priority over Christmas.</p>
       <p><b>New Year:</b> at 23:59:50 on 31 December there is a 10-second countdown, then a minute of fireworks.</p>
-      <p>Special Dates must be ticked for all of these, including Christmas and New Year, and the clock switched on and connected.</p>
+      <p>Special Dates must be ticked for all of these, including Christmas and New Year, and the clock switched on.</p>
       <h2>Rain ripple and snow warning</h2>
       <p>The clock checks the Open-Meteo forecast for your location every 15 minutes and looks 3 hours ahead. Both effects play within the chime hours, and each has its own tick box. When the snow warning is due it plays instead of the rain ripple.</p>
       <table>
@@ -244,7 +244,7 @@
         <li>Keep the page open and the clock powered. The clock restarts by itself and the page then shows the new version.</li>
       </ol>
       <p>If the upload is interrupted, the clock carries on with its old program; just try again. Five wrong passwords lock updates for a minute.</p>
-      <p>A clock with a program older than version 0.22 needs one update by USB cable first. Make a note of your settings before a USB install, in case they are erased.</p>
+      <p>A clock with a program older than version 0.22 needs one update by USB cable first, from the installer page. When it asks about <b>Erase device</b>, leave the box unticked to keep your settings.</p>
       <h1>Factory reset</h1>
       <p>On the <b>Wi-Fi</b> tab, <b>Reset to Factory Defaults</b> erases your Wi-Fi details, the update password and every setting. The page asks you to confirm, then the clock restarts and creates the <b>MoonClock_Setup</b> network again, so you set it up as described in Connecting to Wi-Fi. It cannot be undone. The program version stays the same.</p>
     </div>
@@ -255,10 +255,10 @@
       <h1>Troubleshooting</h1>
       <table>
         <tr><th style="width:36%">Problem</th><th>What to try</th></tr>
-        <tr><td>First LED flashes amber</td><td>The clock is in setup mode, or your network has disappeared. Check the router; if MoonClock_Setup is showing, follow the Wi-Fi steps</td></tr>
-        <tr><td>First LED flashes green, or the hands or an effect have frozen</td><td>The clock has lost its Wi-Fi. The ring stops updating until it reconnects, then shows the IP number again. Check the router, or restart the clock</td></tr>
+        <tr><td>First LED flashes amber</td><td>The clock is in setup mode, or cannot find your network. Check the router; if MoonClock_Setup is showing, follow the Wi-Fi steps</td></tr>
+        <tr><td>First LED flashes green</td><td>The clock is joining your Wi-Fi to find out the time. If it does not stop, check the router, or restart the clock</td></tr>
         <tr><td>The ring is dark</td><td>The clock may be switched off or outside its operating hours; check the Power section and tap Turn On</td></tr>
-        <tr><td>Web page will not open</td><td>Check you are on the same network and recheck the address; restart the clock to see the number again</td></tr>
+        <tr><td>Web page will not open</td><td>If Wi-Fi drops out, the clock keeps running and reconnects by itself. Check the router and the address; restart the clock to see the number again</td></tr>
         <tr><td>Time is an hour out, or for the wrong place</td><td>Check the Location at the top of the page and save; the clock needs internet to look up the time zone</td></tr>
         <tr><td>Moon is wrong</td><td>Turn off the manual settings and check the internet connection</td></tr>
         <tr><td>An effect never appears</td><td>Check it is ticked and saved, manual time is off, and the time is right for it, including the chime hours</td></tr>
@@ -272,7 +272,7 @@
 </section>
 
 <script>
-  const VERSION = '0.24.1';   // the same as firmware/include/Version.h
+  const VERSION = '0.24.2';   // the same as firmware/include/Version.h
   document.querySelectorAll('.ver').forEach(e => e.textContent = VERSION);
   document.querySelectorAll('section:not(.cover)').forEach((s, i) => {
     s.insertAdjacentHTML('afterbegin', `<header><b>MOON CLOCK</b><span>User Booklet &nbsp;·&nbsp; v${VERSION}</span></header>`);

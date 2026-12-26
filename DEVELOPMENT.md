@@ -52,6 +52,13 @@ settings, because the old code only looks for the block that has been removed.
 - `rampedBrightness(...)`, `civilTwilight(...)`, `calculateMoonPhase(...)`, `getLiveMoonAngle(...)` in `Astro.h`
 
 
+## When Wi-Fi drops out
+
+Wi-Fi is needed to find out the time, not to keep it. Once the clock has been drawn, `WifiStatus.h` (tested in
+`test_logic`) keeps it running through a dropout, and only shows the IP number again if it has changed. `StatusLight.cpp`
+retries the connection every minute, and `Weather.cpp` drops a forecast after an hour offline. A clock restarted with
+no Wi-Fi still has to wait, because it has no way to know the time.
+
 ## Adding an effect
 
 1. Write `EffectName.cpp` with `#include "EffectParts.h"`.
@@ -81,7 +88,7 @@ settings, because the old code only looks for the block that has been removed.
 
 Two ways, both made from the same build:
 
-- **USB installer page** (Windows, Mac, Chromebook, and Chrome on Android with an OTG cable). A web page with an Install button (ESP Web Tools) writes the whole firmware through the browser. Used for a first install and for rescue.
+- **USB installer page** (Windows, Mac, Chromebook, and Chrome on Android with an OTG cable). A web page with an Install button (ESP Web Tools) writes the firmware through the browser. Used for a first install and for rescue. It keeps the settings, as long as "Erase device" is left unticked: the program is written in four pieces that leave out the settings area (nvs), and `make_release.py` stops if a piece would touch it. `MoonClock-full.bin` is one file covering everything, so writing that by hand does erase them.
 - **Wi-Fi update.** The clock's own page (Wi-Fi tab, "Firmware Update") takes `MoonClock-update.bin`, checks the update password, writes it to the spare program slot and restarts. Settings are kept.
 
 How it works in the code:
@@ -94,7 +101,7 @@ How it works in the code:
 
 1. Change the version in `firmware/include/Version.h` and the text "Version x.y.z" in `web/index.html` (`python tools/check_web.py` checks they agree).
 2. `pio run` (builds the program; the web page is rebuilt first).
-3. `python tools/make_release.py` writes the `docs/` folder: the installer page, `manifest.json`, `firmware/MoonClock-full.bin` and `firmware/MoonClock-update.bin`.
+3. `python tools/make_release.py` writes the `docs/` folder: the installer page, `manifest.json`, and the files in `firmware/`.
 4. Publish `docs/` (below). Tell people the page address. For a clock that is already running, they download `MoonClock-update.bin` from that page and use the clock's Firmware Update card.
 
 ### Publishing with GitHub Pages (once)

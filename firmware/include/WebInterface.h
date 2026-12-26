@@ -40,7 +40,7 @@ const char index_html[] PROGMEM = R"rawliteral(
 <body>
     <div class="container">
         <h2>Moon Clock Control</h2>
-        <div id="versionDisplay" style="color:#888; font-size: 0.8em; margin-bottom: 15px;">Version 0.24.1</div>
+        <div id="versionDisplay" style="color:#888; font-size: 0.8em; margin-bottom: 15px;">Version 0.24.2</div>
 
         <!-- CHANGED: location at the top. It sets the time zone, summer time, dawn and dusk -->
         <div class="card">
