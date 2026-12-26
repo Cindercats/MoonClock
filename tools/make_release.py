@@ -49,6 +49,13 @@ def check_app_image(data):
     return None
 
 
+def contains_home_folder(data):
+    """True if the program gives away this computer's home folder (see pio_hide_paths.py)."""
+    home = os.path.expanduser("~")
+    spellings = (home.replace("\\", "/"), home.replace("/", "\\"))
+    return any(s.lower().encode() in data.lower() for s in spellings)
+
+
 def settings_area():
     """Where the settings are kept: the start and end of nvs in partitions_ota.csv."""
     for line in open(os.path.join(ROOT, "partitions_ota.csv"), encoding="utf-8"):
@@ -114,6 +121,9 @@ def main():
     problem = check_app_image(app)
     if problem:
         fail("firmware.bin was refused: " + problem)
+    for name, path in parts.items():
+        if contains_home_folder(open(path, "rb").read()):
+            fail("%s contains the path of your home folder. Check tools/pio_hide_paths.py is in platformio.ini, then rebuild" % name)
     if len(app) > SLOT_SIZE:
         fail("the program is %d bytes but a program slot holds %d. Remove something or change partitions_ota.csv" % (len(app), SLOT_SIZE))
 
