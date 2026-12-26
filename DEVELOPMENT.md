@@ -78,7 +78,14 @@ settings, because the old code only looks for the block that has been removed.
   any other ring.
 - `Schedule.h`: `schedule.due(...)` says whether an effect may play by itself now. It covers manual time, the hours, the
   brightness, and having already played this minute.
-- `rampedBrightness(...)`, `civilTwilight(...)`, `calculateMoonPhase(...)`, `getLiveMoonAngle(...)` in `Astro.h`
+- `rampedBrightness(...)`, `civilTwilight(...)`, `newMoonTime(...)`, `fullMoonTime(...)`, `calculateMoonPhase(...)`,
+  `getLiveMoonAngle(...)` in `Astro.h`. The phase runs evenly between the real new and full moons.
+
+## Changing the picture
+
+Nothing in the main loop should wait, so do not use `delay` there. `startClockChange` (`ClockRender.cpp`) begins a change
+to the current time, and `updateClockChange` takes one small step each time round the loop: a sweep of the hands when a
+minute passes, or a single fade. `clockFrame` always holds the clock as it is at that moment, and the effects are drawn on top.
 
 
 ## When Wi-Fi drops out

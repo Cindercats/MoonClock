@@ -7,30 +7,56 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-float calculateMoonPhase(time_t now) {
-    const double KNOWN_NEW_MOON = 947182440.0;  // 6 Jan 2000, 18:14 UTC
-    const double LUNAR_MONTH = 29.530588853 * 86400.0;  // seconds
-    double phase = fmod((double)now - KNOWN_NEW_MOON, LUNAR_MONTH) / LUNAR_MONTH;
-    if (phase < 0) phase += 1.0;
-    return (float)phase;
-}
+const double LUNAR_MONTH = 29.530588861;        // the average, in days
+const double FIRST_NEW_MOON = 2451550.09766;    // the one on 6 January 2000, as a Julian date
+const double JULIAN_1970 = 2440587.5;
 
-// Meeus, "Astronomical Algorithms", chapter 49, with the larger corrections
-time_t fullMoonTime(long number) {
+// Meeus, "Astronomical Algorithms", chapter 49, with the larger corrections. k counts months
+// from the new moon on 6 January 2000: whole numbers are new moons and halves are full moons.
+static time_t moonTime(double k, bool full) {
     const double RAD = M_PI / 180.0;
-    double k = number + 0.5, T = k / 1236.85;
+    double T = k / 1236.85;
     double E = 1 - 0.002516 * T;
     double S = (2.5534 + 29.10535670 * k) * RAD;                         // the sun's anomaly
     double L = (201.5643 + 385.81693528 * k + 0.0107582 * T * T) * RAD;  // the moon's anomaly
     double F = (160.7108 + 390.67050284 * k - 0.0016118 * T * T) * RAD;  // the moon's latitude
     double node = (124.7746 - 1.56375588 * k) * RAD;
-    double jde = 2451550.09766 + 29.530588861 * k + 0.00015437 * T * T
-        - 0.40614 * sin(L) + 0.17302 * E * sin(S) + 0.01614 * sin(2 * L) + 0.01043 * sin(2 * F)
-        + 0.00734 * E * sin(L - S) - 0.00515 * E * sin(L + S) + 0.00209 * E * E * sin(2 * S)
-        - 0.00111 * sin(L - 2 * F) - 0.00057 * sin(L + 2 * F) + 0.00056 * E * sin(2 * L + S)
+    double jde = FIRST_NEW_MOON + LUNAR_MONTH * k + 0.00015437 * T * T;
+    if (full) {
+        jde += -0.40614 * sin(L) + 0.17302 * E * sin(S) + 0.01614 * sin(2 * L) + 0.01043 * sin(2 * F)
+            + 0.00734 * E * sin(L - S) - 0.00515 * E * sin(L + S) + 0.00209 * E * E * sin(2 * S);
+    } else {
+        jde += -0.40720 * sin(L) + 0.17241 * E * sin(S) + 0.01608 * sin(2 * L) + 0.01039 * sin(2 * F)
+            + 0.00739 * E * sin(L - S) - 0.00514 * E * sin(L + S) + 0.00208 * E * E * sin(2 * S);
+    }
+    jde += -0.00111 * sin(L - 2 * F) - 0.00057 * sin(L + 2 * F) + 0.00056 * E * sin(2 * L + S)
         - 0.00042 * sin(3 * L) + 0.00042 * E * sin(S + 2 * F) + 0.00038 * E * sin(S - 2 * F)
         - 0.00024 * E * sin(2 * L - S) - 0.00017 * sin(node);
-    return (time_t)floor((jde - 2440587.5) * 86400.0 - 70.0 + 0.5);      // 70 s: astronomers' time to UTC
+    return (time_t)floor((jde - JULIAN_1970) * 86400.0 - 70.0 + 0.5);    // 70 s: astronomers' time to UTC
+}
+
+time_t newMoonTime(long number) { return moonTime(number, false); }
+time_t fullMoonTime(long number) { return moonTime(number + 0.5, true); }
+
+float calculateMoonPhase(time_t now) {
+    // the average month gives the last new or full moon to within one; then put it right
+    double months = (now / 86400.0 + JULIAN_1970 - FIRST_NEW_MOON) / LUNAR_MONTH;
+    long number = (long)floor(months);
+    bool full = months - number >= 0.5;                                  // which one came last
+    auto next = [&] { if (full) number++; full = !full; };
+    auto back = [&] { if (!full) number--; full = !full; };
+    auto when = [&] { return full ? fullMoonTime(number) : newMoonTime(number); };
+
+    time_t last = when();
+    while (last > now) { back(); last = when(); }
+    bool sinceFull = full;
+    next();
+    time_t following = when();
+    while (following <= now) { last = following; sinceFull = full; next(); following = when(); }
+
+    float half = 0.5f * (float)((double)(now - last) / (double)(following - last));
+    float phase = (sinceFull ? 0.5f : 0.0f) + half;
+    return phase < 1.0f ? phase : 0.0f;                                  // rounding just before a new moon
 }
 
 bool isFullMoonNight(time_t now, int tzOffsetMinutes) {
@@ -39,7 +65,7 @@ bool isFullMoonNight(time_t now, int tzOffsetMinutes) {
     long long noon = local - ((local - HALF) % DAY + DAY) % DAY;         // the last local noon
     long long start = noon - tzOffsetMinutes * 60LL;
     // the average month gives the number to within one; try those around it
-    long guess = (long)floor((start / 86400.0 + 2440587.5 - 2451550.09766) / 29.530588861 - 0.5 + 0.5);
+    long guess = (long)floor((start / 86400.0 + JULIAN_1970 - FIRST_NEW_MOON) / LUNAR_MONTH);
     for (long n = guess - 1; n <= guess + 1; n++) {
         long long full = (long long)fullMoonTime(n);
         if (full >= start && full < start + DAY) return true;

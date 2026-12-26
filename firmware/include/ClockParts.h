@@ -35,7 +35,9 @@ void updateTimezone();
 
 // ClockRender.cpp
 CRGB remapColorWW(uint8_t r, uint8_t g, uint8_t b);  // swaps channels to suit the strip's colour order
-bool renderMoonClock();                // false if it needs the real time and it has not synced yet
+bool startClockChange(unsigned long now);   // to the current time. False if it is needed and not known yet
+void updateClockChange(unsigned long now);  // takes the next step, if the picture is changing
+void stopClockChange();                // leaves the picture as it is
 
 // StatusLight.cpp
 void snakeTest();

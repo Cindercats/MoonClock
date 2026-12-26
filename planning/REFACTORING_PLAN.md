@@ -3,8 +3,8 @@
 Reviewed on 26 December 2026 at version 0.24.2: the firmware, web page, tools and tests. The
 findings come from reading the code, plus compiler warnings and a few calculations. None has been reproduced on a clock.
 
-**Progress:** steps 1 to 6 are done. In step 1, S1, S4, S5, S6 and the factory reset part of S3 are fixed. They were checked on a computer
-with stand-ins for the hardware, comparing the old and new code. Version 0.24.5 (steps 1 to 4) has been installed on a clock and appears to work correctly. Steps 5 (0.24.6) and 6 (0.24.7) have not been on a clock yet.
+**Progress:** all seven steps are done. In step 1, S1, S4, S5, S6 and the factory reset part of S3 are fixed. They were checked on a computer
+with stand-ins for the hardware, comparing the old and new code. Version 0.24.5 (steps 1 to 4) has been installed on a clock and appears to work correctly. Steps 5 (0.24.6), 6 (0.24.7) and 7 (0.24.8) have not been on a clock yet.
 
 ## Overall
 
@@ -111,9 +111,14 @@ so a later problem can be traced to one kind of change.
   sent the same in every case.
 - Settings changes and power stay without a password.
 
-### Step 7: smoother drawing (S7, S8)
-- Move the hands a little each frame instead of pausing the loop.
-- Use the real new and full moon times for the arc.
+### Step 7: smoother drawing (done: S7, S8)
+- The hands move a little each time round the main loop, instead of the loop waiting for them. The sweep looks the same
+  and takes the same time (1.8 seconds), but the longest wait fell from about 1.8 seconds to about 0.02.
+- The moon arc runs between the real new and full moon times, which agree with astronomy software to within a minute up to
+  2050. The average month was up to 18 hours out, or 10 LEDs on a ring of 198.
+- Also fixed: after choosing a smaller LED Count, the LEDs past the new end stayed lit.
+- Checked by running the whole main loop, old and new, on a computer with a stand-in for the ring. With the same moon,
+  the settled pictures are identical at 60, 120, 198 and 255 LEDs.
 
 ## Checking each step
 

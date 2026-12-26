@@ -110,7 +110,7 @@ void loop() {
             // Redraw when the minute changes, or at least every 60 seconds, but never over
             // a timer or celebration
             if (!ringBusy() && (lastRender == 0 || minute != lastMinute || now - lastRender >= 60000)) {
-                if (renderMoonClock()) {
+                if (startClockChange(now)) {
                     clockWasDrawn();
                     lastRender = now;
                     lastMinute = minute;
@@ -120,6 +120,8 @@ void loop() {
                 FastLED.show();
             }
         }
+
+        updateClockChange(millis());  // moves the hands a little, if they are moving
 
         // Animate the effects on top of the clock. A timer can be asked for before the clock
         // has been drawn. It has to be let through here, because the clock waits for it to finish

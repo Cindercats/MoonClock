@@ -213,6 +213,34 @@ void test_moonPhase_knownDates() {
     TEST_ASSERT_TRUE(quarter > 0.22f && quarter < 0.30f);
 }
 
+void test_newMoonTime_agreesWithAlmanac() {
+    // new moons worked out by other software (astronomy-engine)
+    const int moons[][5] = { {2026,1,18,19,52}, {2026,8,12,17,37}, {2026,12,9,0,52}, {2027,8,2,10,5},
+                             {2027,12,27,20,12}, {2035,8,3,17,12}, {2045,12,8,11,41} };
+    for (auto &m : moons) {
+        long long expected = utc(m[0], m[1], m[2], m[3], m[4]), best = 1LL << 40;
+        for (long n = 300; n < 600; n++) {
+            long long diff = llabs((long long)newMoonTime(n) - expected);
+            if (diff < best) best = diff;
+        }
+        TEST_ASSERT_TRUE(best <= 5 * 60);
+    }
+}
+
+void test_moonPhase_matchesTheRealMoons() {
+    // 1980 to 2060. The month is not divided evenly: a full moon can be a day off the middle
+    for (long n = -247; n < 750; n++) {
+        time_t start = newMoonTime(n), full = fullMoonTime(n), end = newMoonTime(n + 1);
+        TEST_ASSERT_TRUE(start < full && full < end);
+        TEST_ASSERT_FLOAT_WITHIN(0.0001, 0.0, calculateMoonPhase(start));
+        TEST_ASSERT_FLOAT_WITHIN(0.0001, 0.25, calculateMoonPhase(start + (full - start) / 2));
+        TEST_ASSERT_FLOAT_WITHIN(0.0001, 0.5, calculateMoonPhase(full - 1));
+        TEST_ASSERT_FLOAT_WITHIN(0.0001, 0.5, calculateMoonPhase(full));
+        TEST_ASSERT_FLOAT_WITHIN(0.0001, 0.75, calculateMoonPhase(full + (end - full) / 2));
+        TEST_ASSERT_TRUE(calculateMoonPhase(end - 60) > 0.999f);
+    }
+}
+
 void test_moonPhase_alwaysBetweenZeroAndOne() {
     for (time_t t = 0; t < 2000000000; t += 86400 * 13) {
         float p = calculateMoonPhase(t);
@@ -541,6 +569,8 @@ int main(int, char **) {
     RUN_TEST(test_utcTimeOf_breaksATimeIntoParts);
     RUN_TEST(test_makeTimezone);
     RUN_TEST(test_moonPhase_knownDates);
+    RUN_TEST(test_newMoonTime_agreesWithAlmanac);
+    RUN_TEST(test_moonPhase_matchesTheRealMoons);
     RUN_TEST(test_moonPhase_alwaysBetweenZeroAndOne);
     RUN_TEST(test_liveMoonAngle_london_17Dec2026);
     RUN_TEST(test_liveMoonAngle_inRange);
