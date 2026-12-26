@@ -3,12 +3,10 @@ import os
 required_dirs = [
     'docs',
     'planning',
-    'simulator',
     'firmware/src',
     'firmware/include',
     'firmware/data',
     'firmware/test',
-    'tests',
     'scripts'
 ]
 
