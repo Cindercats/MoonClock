@@ -1,19 +1,17 @@
-#ifndef CONFIG_H
-#define CONFIG_H
+#ifndef LEGACY_CONFIG_H
+#define LEGACY_CONFIG_H
 
-#define LED_PIN 4
-#define NUM_LEDS 198
-#define DEFAULT_LED_COUNT 198
+// The layout that earlier versions saved as one block of bytes. It is kept ONLY
+// so that settings saved by those versions can be read once and moved to the new
+// storage. Never change it.
 
-// CHANGED: a date to celebrate every year (month 0 = unused)
-#define MAX_DATES 6
-struct SpecialDate {
+struct LegacySpecialDate {
     int month;
     int day;
     char colour[8];
 };
 
-struct ConfigSettings {
+struct LegacyConfig {
     // WiFi
     char wifiSsid[64];
     char wifiPassword[64];
@@ -81,7 +79,7 @@ struct ConfigSettings {
     int chimeToHour;
 
     // CHANGED: your own special dates
-    SpecialDate specialDates[MAX_DATES];
+    LegacySpecialDate specialDates[6];
 
     // CHANGED: rain ripple settings
     int rainThreshold;      // % chance of rain that triggers it

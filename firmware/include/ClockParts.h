@@ -1,0 +1,48 @@
+#ifndef CLOCK_PARTS_H
+#define CLOCK_PARTS_H
+
+// What the parts of the clock program share. The parts are:
+//   main.cpp         start-up and the main loop
+//   ClockRender.cpp  works out the clock picture and fades between pictures
+//   Power.cpp        operating hours and the on/off button
+//   Timezone.cpp     keeps the local time right for the chosen place
+//   StatusLight.cpp  start-up light show, Wi-Fi status and the IP number
+
+#include <Arduino.h>
+#include <FastLED.h>
+#include "Config.h"
+#include "Engine.h"
+
+#define BRIGHTNESS 128                 // raised from 64 so the hands are brighter (the moon is scaled in Engine.cpp)
+#define IP_DISPLAY_MS 5000             // how long the IP number stays on screen
+
+// The picture, and the settings (defined in main.cpp)
+extern CRGB leds[NUM_LEDS];
+extern CRGB clockFrame[NUM_LEDS];      // the clock without any effects
+extern ConfigSettings config;
+extern RGBColor ledBuffer[198];
+
+// Set by the web server (Network.cpp)
+extern bool shouldRestart;
+extern volatile bool factoryReset;
+extern volatile bool shouldRedraw;     // redraw the clock straight away
+
+// Power.cpp
+extern volatile bool clockPower;       // the ring is dark when off, but Wi-Fi and the web page keep running
+extern volatile int powerRequest;      // from the web page: 0 = off, 1 = on, -1 = nothing
+void updatePower(unsigned long now);
+
+// Timezone.cpp
+void updateTimezone();
+
+// ClockRender.cpp
+CRGB remapColorWW(uint8_t r, uint8_t g, uint8_t b);  // swaps channels to suit the strip's colour order
+bool renderMoonClock();                // false if it needs the real time and it has not synced yet
+
+// StatusLight.cpp
+void snakeTest();
+void statusLightStart();               // call once the clock is starting
+void updateStatusLight();
+bool statusNumberDone();               // true once the IP number has been on screen long enough
+
+#endif
