@@ -1,5 +1,6 @@
 #include "Engine.h"
 #include "TimeUtil.h"
+#include "Ring.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -86,7 +87,7 @@ void generateLEDStripBuffer(int hour, float minute, float moonPhase, RGBColor* l
         int centerIndex = (int)(((targetAngle + 180.0) / 360.0) * ledCount) % ledCount;
         int halfSpan = activeArcCount / 2;
 
-        const int fadeWidth = 35;  // in LEDs at each end
+        const int fadeWidth = ringLength(35, ledCount);  // in LEDs at each end
         for (int i = -halfSpan; i <= halfSpan; i++) {
             int idx = (centerIndex + i + ledCount) % ledCount;
             if (idx < 0) idx = 0;

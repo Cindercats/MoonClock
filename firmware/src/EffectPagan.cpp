@@ -12,22 +12,20 @@ const unsigned long PAGAN_TEST_MS = 15000;
 // Starts at 10, 25, 40 and 55 minutes past the hour (the other celebrations use 5, 20, 35
 // and 50). The festivals play within the chime hours; a moon event plays from dusk to
 // dawn on the night nearest to it (see paganNow).
-void checkPagan(const ConfigSettings &config, unsigned long now) {
-    static long lastSlot = -1;
-    struct tm t = {};
-    if (showActive() || !(config.effectFlags & EFFECT_PAGAN) || config.useManualTime || !getLocalTime(&t, 10)) return;
-    if (t.tm_min % 15 != 10) return;
-    long slot = minuteStamp(t);
-    if (slot == lastSlot) return;
+void checkPagan(const Frame &f) {
+    static Schedule schedule;
+    const struct tm &t = f.when.local;
+    if (showActive() || !(f.config.effectFlags & EFFECT_PAGAN)) return;
+    // any hour will do here: paganNow applies the chime hours to the festivals only
+    if (!schedule.due(f.when, t.tm_min % 15 == 10, 0, 23)) return;
 
-    int kind = paganNow(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour * 60 + t.tm_min, config.tzOffsetMinutes,
-                        isNight(config), inHoursInclusive(t.tm_hour, config.chimeFromHour, config.chimeToHour));
+    int kind = paganNow(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour * 60 + t.tm_min, f.config.tzOffsetMinutes,
+                        f.night, inHoursInclusive(t.tm_hour, f.config.chimeFromHour, f.config.chimeToHour));
     if (kind < 0) return;
-    if (calculateCurrentBrightness(t.tm_hour, t.tm_min, config) <= 0.0f) return;
-    lastSlot = slot;
+    schedule.played(f.when);
     paganKind = kind;
     paganMs = PAGAN_SHOW_MS;
-    startShow(EFFECT_PAGAN, now, paganMs, "#000000");
+    startShow(EFFECT_PAGAN, f.now, paganMs, "#000000");
 }
 
 void startPaganTest(int kind, unsigned long now) {
@@ -131,25 +129,19 @@ static CRGB paganColour(int kind, int i, int count, float h, float t, unsigned l
     }
 }
 
-void drawPagan(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &config, int count,
-               unsigned long now, unsigned long age) {
-    (void)now;
-    int hourLED = -10, minuteLED = -10;
-    struct tm t = {};
-    bool haveTime = getLocalTime(&t, 10);
-    if (config.displayTime && haveTime) mapTimeToLEDIndices(t.tm_hour, t.tm_min, count, hourLED, minuteLED);
-    float k = haveTime ? fmaxf(0.3f, calculateCurrentBrightness(t.tm_hour, t.tm_min, config)) : 1.0f;
+void drawPagan(const Frame &f, unsigned long age) {
+    const float k = f.level(0.3f);
 
     // ease in and out, so the effect never switches on or off suddenly
     float edge = fminf(age, paganMs - fminf(age, paganMs)) / 2500.0f;
     uint8_t blendAmount = (uint8_t)(255 * (edge > 1.0f ? 1.0f : edge));
 
-    memcpy(leds, clockFrame, NUM_LEDS * sizeof(CRGB));
+    f.startFromClock();
     float seconds = age / 1000.0f;
-    for (int i = 0; i < count; i++) {
-        if (nearHand(i, count, hourLED, minuteLED)) continue;
-        float h = min(i, count - i) / (count / 2.0f);
-        CRGB c = paganColour(paganKind, i, count, h, seconds, age, paganMs, k);
-        leds[i] = blend(clockFrame[i], c, blendAmount);
+    for (int i = 0; i < f.count; i++) {
+        if (f.onHand(i)) continue;
+        float h = min(i, f.count - i) / (f.count / 2.0f);
+        CRGB c = paganColour(paganKind, i, f.count, h, seconds, age, paganMs, k);
+        f.leds[i] = blend(f.clock[i], c, blendAmount);
     }
 }

@@ -3,7 +3,7 @@
 Reviewed on 26 December 2026 at version 0.24.2: the firmware, web page, tools and tests. The
 findings come from reading the code, plus compiler warnings and a few calculations. None has been reproduced on a clock.
 
-**Progress:** steps 1 to 3 are done. In step 1, S1, S4, S5, S6 and the factory reset part of S3 are fixed. They were checked on a computer
+**Progress:** steps 1 to 4 are done. In step 1, S1, S4, S5, S6 and the factory reset part of S3 are fixed. They were checked on a computer
 with stand-ins for the hardware, comparing the old and new code, and still need checking on a clock.
 
 ## Overall
@@ -79,12 +79,17 @@ so a later problem can be traced to one kind of change.
   longer shows time left.
 - The solstice and equinox dates fetched from the internet are still shared without a lock (`Pagan.cpp`).
 
-### Step 4: a shared toolkit for effects (R1 to R5)
-- `FrameContext`: worked out once per frame and passed to every effect. It holds the local time, brightness, night,
+### Step 4: a shared toolkit for effects (done: R1 to R5 for the effects, and S9)
+- `Frame`: worked out once per frame and passed to every effect. It holds the local time, brightness, night,
   LED count and hand positions.
 - `Schedule`: one tested answer to "may this play now?", used by the chime, dates, rain and pagan days.
 - `Ring`: safe positions, lengths given as a share of the ring so effects suit any size (S9), and drawing over the clock
   while leaving the hands visible. At 198 LEDs the picture must not change.
+- Scaled to the ring: the moon's soft ends, the chime comet, shooting stars and fireworks. Patterns such as the Christmas
+  blocks and rain waves keep their size, so a small ring shows fewer of them.
+- Checked by recording 62 scenes at 60, 120, 198 and 255 LEDs before and after. Apart from the scaling, two things
+  differ: effects tested while manual time is on now leave the displayed hands visible instead of the real time's, and
+  nightfall is noticed up to a second sooner.
 
 ### Step 5: make every effect the same shape (R7, R9, R10)
 - Each effect gets the same small set of functions: is it due, start, draw, stop.

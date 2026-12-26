@@ -20,13 +20,13 @@ bool ringBusy() { return timerActive() || showActive(); }
 bool updateEffects(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &config, bool force) {
     static unsigned long lastFrame = 0, demoStart = 0;
     static int demo = 0;  // effect being tested, 0 = none
-    static bool drawing = false, night = false, fullMoon = false;
+    static bool drawing = false;
     static unsigned long nextMeteor = 0;
     static int demoMeteors = 0;
-    static unsigned long lastNightCheck = 0;
     unsigned long now = millis();
     if (!force && now - lastFrame < FRAME_MS) return false;
     lastFrame = now;
+    const Frame f(leds, clockFrame, config, now);
 
     if (demoRequested == EFFECT_TIMER) {
         demoRequested = 0;
@@ -40,13 +40,13 @@ bool updateEffects(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &con
         stopShow();
         stopMeteor();
         drawing = true;   // so the clock is put back afterwards
-        drawTimer(leds, constrain(config.ledCount, MIN_LED_COUNT, NUM_LEDS), now);
+        drawTimer(f);
         return true;
     }
 
     if (demoRequested == EFFECT_RAIN || demoRequested == EFFECT_SNOW) {
-        if (demoRequested == EFFECT_SNOW) startSnowTest(config, now);
-        else startRainTest(config, now);
+        if (demoRequested == EFFECT_SNOW) startSnowTest(f);
+        else startRainTest(f);
         demoRequested = 0;
         demo = 0;
         stopChime();
@@ -65,28 +65,26 @@ bool updateEffects(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &con
     // Test buttons for the date celebrations
     if (demoRequested == EFFECT_DATES || demoRequested == EFFECT_XMAS || demoRequested == EFFECT_NEWYEAR ||
         demoRequested == EFFECT_BIRTHDAY) {
-        startDateTest(demoRequested, config, now);
+        startDateTest(demoRequested, f);
         demoRequested = 0;
         demo = 0;
         stopChime();
         stopMeteor();
     }
     if (demoRequested) stopShow();
-    if (!demo) checkDates(config, now);
-    if (!demo) checkRain(config, now);
-    if (!demo) checkPagan(config, now);
+    if (!demo) checkDates(f);
+    if (!demo) checkRain(f);
+    if (!demo) checkPagan(f);
     if (showActive()) {
         drawing = true;
-        return updateShow(leds, clockFrame, config, constrain(config.ledCount, MIN_LED_COUNT, NUM_LEDS), now);
+        return updateShow(f);
     }
 
     if (demoRequested == EFFECT_CHIME) {
         demoRequested = 0;
         demo = 0;
         stopMeteor();
-        struct tm t = {};
-        getLocalTime(&t, 10);
-        startChime(t.tm_hour, now);
+        startChime(f.when.local.tm_hour, now);
     }
     if (demoRequested) {
         stopChime();
@@ -102,35 +100,29 @@ bool updateEffects(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &con
         stopMeteor();
         clearStars();
     }
-    if (now - lastNightCheck >= 1000) {
-        lastNightCheck = now;
-        night = isNight(config);
-        fullMoon = isFullMoon(config);
-    }
 
     // The chime takes over the ring until it has finished
-    if (!demo) checkChime(config, now);
+    if (!demo) checkChime(f);
     if (chimeActive()) {
-        drawChime(leds, clockFrame, config, now);
+        drawChime(f);
         return true;
     }
 
-    bool allowed = night && config.brightnessNight > 0;
+    bool allowed = f.night && config.brightnessNight > 0;
     bool starsOn = demo ? demo == EFFECT_STARS : allowed && (config.effectFlags & EFFECT_STARS);
     bool meteorsOn = demo ? demo == EFFECT_SHOOTING : allowed && (config.effectFlags & EFFECT_SHOOTING);
-    int count = constrain(config.ledCount, MIN_LED_COUNT, NUM_LEDS);
 
     // Decide when the next shooting star appears
     if (demo == EFFECT_SHOOTING) {
         if (!meteorActive() && now - demoStart >= demoMeteors * 3000UL) {
-            launchMeteor(now, count);
+            launchMeteor(now, f.count);
             demoMeteors++;
         }
     } else if (meteorsOn) {
         if (!nextMeteor || (long)(now - nextMeteor) >= 0) {
-            if (nextMeteor) launchMeteor(now, count);
+            if (nextMeteor) launchMeteor(now, f.count);
             // every 2 to 8 minutes, or 20 to 90 seconds during a shower
-            nextMeteor = now + (isMeteorShower() ? random(20000, 90000) : random(120000, 480000));
+            nextMeteor = now + (isMeteorShower(f) ? random(20000, 90000) : random(120000, 480000));
         }
     } else {
         nextMeteor = 0;
@@ -147,11 +139,11 @@ bool updateEffects(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &con
         float wave = sinf(PI * (age % half) / (float)half);
         glow = wave * wave;
     } else if (!demo && (config.effectFlags & EFFECT_GLOW)) {
-        glow = glowLevel(config, dusk);
+        glow = glowLevel(f, dusk);
     }
 
     bool moonOn = demo ? demo == EFFECT_FULLMOON
-                       : night && fullMoon && (config.effectFlags & EFFECT_FULLMOON);
+                       : f.night && f.fullMoon && (config.effectFlags & EFFECT_FULLMOON);
 
     // With nothing to animate, leave the plain clock
     if (!starsOn && !meteorActive() && !demo && glow <= 0 && !moonOn) {
@@ -159,7 +151,7 @@ bool updateEffects(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &con
         if (drawing) {  // put the plain clock back
             drawing = false;
             clearStars();
-            memcpy(leds, clockFrame, NUM_LEDS * sizeof(CRGB));
+            f.startFromClock();
             FastLED.show();
         }
         return restored;
@@ -168,16 +160,12 @@ bool updateEffects(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &con
 
     // A test uses a dark ring so the effect can be seen at any time or phase
     if (demo == EFFECT_STARS || demo == EFFECT_SHOOTING) fill_solid(leds, NUM_LEDS, CRGB::Black);
-    else memcpy(leds, clockFrame, NUM_LEDS * sizeof(CRGB));
-    if (moonOn) drawFullMoon(leds, clockFrame, config, count, now, demo == EFFECT_FULLMOON);
-    if (glow > 0) drawGlow(leds, count, glow, dusk);
+    else f.startFromClock();
+    if (moonOn) drawFullMoon(f, demo == EFFECT_FULLMOON);
+    if (glow > 0) drawGlow(f, glow, dusk);
 
-    if (starsOn) drawStars(leds, clockFrame, config, count, now, demo != 0);
-    if (meteorActive()) {
-        const CRGB *sky = demo ? nullptr : clockFrame;  // a test has nothing to hide behind
-        int peak = demo ? 220 : constrain((int)(400 * config.brightnessNight), 30, 255);
-        drawMeteor(leds, sky, now, count, peak);
-    }
+    if (starsOn) drawStars(f, demo != 0);
+    if (meteorActive()) drawMeteor(f, demo != 0);
     FastLED.show();
     return true;
 }

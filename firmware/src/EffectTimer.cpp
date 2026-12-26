@@ -38,19 +38,19 @@ void applyTimerRequest(unsigned long now) {
 }
 
 // The ring empties clockwise from the top: green, then amber, then red
-void drawTimer(CRGB *leds, int count, unsigned long now) {
-    unsigned long age = now - countdownStart;
-    fill_solid(leds, NUM_LEDS, CRGB::Black);
+void drawTimer(const Frame &f) {
+    unsigned long age = f.now - countdownStart;
+    fill_solid(f.leds, NUM_LEDS, CRGB::Black);
     if (age < timerMs) {
         float left = 1.0f - age / (float)timerMs;
-        int lit = (int)ceilf(left * count);
+        int lit = (int)ceilf(left * f.count);
         CRGB colour = left > 0.5f ? remapColorWW(0, 90, 0)
                     : left > 0.2f ? remapColorWW(100, 60, 0)
                     : remapColorWW(100, 0, 0);
-        for (int p = count - lit; p < count; p++) leds[(count / 2 + p) % count] = colour;
+        for (int p = f.count - lit; p < f.count; p++) f.leds[(f.count / 2 + p) % f.count] = colour;
     } else if (age < timerMs + flashMs) {
         if (((age - timerMs) / 500) % 2 == 0) {
-            for (int i = 0; i < count; i++) leds[i] = remapColorWW(120, 0, 0);
+            for (int i = 0; i < f.count; i++) f.leds[i] = remapColorWW(120, 0, 0);
         }
     } else {
         timerMs = 0;  // finished

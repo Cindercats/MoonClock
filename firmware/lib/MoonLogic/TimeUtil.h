@@ -26,26 +26,6 @@ inline long minuteStamp(const struct tm &t) {
     return (t.tm_year * 366L + t.tm_yday) * 1440L + t.tm_hour * 60 + t.tm_min;
 }
 
-// Brings any position, however far past either end, back onto a ring of LEDs
-inline int ringIndex(int position, int count) {
-    int i = position % count;
-    return i < 0 ? i + count : i;
-}
-
-// Number of LEDs between two positions on a ring
-inline int circularDistance(int a, int b, int count) {
-    int d = abs(a - b);
-    return d < count - d ? d : count - d;
-}
-
-// True if LED i is one of the LEDs the clock hands cover. The hour hand covers
-// 2 LEDs each side of its centre (when it sits under the minute hand), the minute
-// hand 1. A negative hand position means that hand is not drawn.
-inline bool nearHand(int i, int count, int hourLED, int minuteLED) {
-    return hourLED >= 0 && (circularDistance(i, hourLED, count) <= 2 ||
-                            circularDistance(i, minuteLED, count) <= 1);
-}
-
 // Builds the standard text for a fixed time zone offset. In this format the sign
 // is reversed, so one hour east of UTC is "UTC-1:00".
 inline void makeTimezone(int offsetMinutes, char *out, size_t size) {

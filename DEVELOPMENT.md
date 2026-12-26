@@ -5,7 +5,7 @@
 | Folder | What is in it |
 |---|---|
 | `firmware/lib/MoonLogic/` | Code with **no Arduino parts**: settings, moon and sun maths, time helpers, and `Engine` (which works out each LED's colour). It can be tested on a computer. |
-| `firmware/src/` | The clock itself: `main.cpp` (start-up and the main loop), `ClockRender.cpp` (works out the clock picture and fades), `Power.cpp` (operating hours and the on/off button), `Timezone.cpp`, `StatusLight.cpp` (start-up lights, Wi-Fi status, IP number), `Effects.cpp` (picks which effect to show and handles the test buttons), one `Effect<Name>.cpp` file for each effect (`EffectStars`, `EffectChime`, `EffectGlow`, `EffectFullMoon`, `EffectTimer`, `EffectShows` for dates, rain and the birthday, `EffectPagan` for the pagan days), `PaganDates.cpp` (collects solstice and equinox dates from the internet), `Network.cpp` (Wi-Fi and the web server), `Weather.cpp`. |
+| `firmware/src/` | The clock itself: `main.cpp` (start-up and the main loop), `ClockRender.cpp` (works out the clock picture and fades), `Power.cpp` (operating hours and the on/off button), `Timezone.cpp`, `StatusLight.cpp` (start-up lights, Wi-Fi status, IP number), `Effects.cpp` (picks which effect to show and handles the test buttons), `EffectFrame.cpp` (what every effect needs to know, worked out once a frame), one `Effect<Name>.cpp` file for each effect (`EffectStars`, `EffectChime`, `EffectGlow`, `EffectFullMoon`, `EffectTimer`, `EffectShows` for dates, rain and the birthday, `EffectPagan` for the pagan days), `PaganDates.cpp` (collects solstice and equinox dates from the internet), `Network.cpp` (Wi-Fi and the web server), `Weather.cpp`. |
 | `firmware/include/` | Headers for `src`, `PrefsStore.h` (saves settings in flash) and `WebInterface.h`, which is **made automatically from `web/` - do not edit it**. |
 | `web/` | The control page: `index.html` (layout and text), `style.css` (look), `app.js` (what the buttons do). You can open `index.html` in a browser to see the layout. |
 | `tools/` | `gen_pagan_table.py` (works out the pagan dates, needs `pip install astronomy-engine`), `build_web.py` (turns `web/` into `WebInterface.h` before each build), `check_web.py` (checks the page against the settings table), `pio_hide_paths.py` (keeps this computer's folder names out of the program), `make_release.py` (makes the installer files, see below), `booklet/` (the source of the user booklet). |
@@ -71,9 +71,11 @@ settings, because the old code only looks for the block that has been removed.
 ## Helpers worth knowing
 
 - `inWindow(value, from, to)` and `inHoursInclusive(hour, from, to)` for time ranges that may wrap midnight
-- `nearHand(i, count, hourLED, minuteLED)` to keep effects off the clock hands
-- `ringIndex(position, count)` for any LED position worked out by adding or subtracting, so it cannot leave the array
-- `minuteStamp(time)` to remember when something last played (it includes the date)
+- `Ring.h`: `ringIndex(position, count)` for any LED position worked out by adding or subtracting, so it cannot leave the
+  ring, and `ringLength(length, count)` for lengths. Choose lengths for a ring of 198 LEDs; this gives the same share of
+  any other ring.
+- `Schedule.h`: `schedule.due(...)` says whether an effect may play by itself now. It covers manual time, the hours, the
+  brightness, and having already played this minute.
 - `rampedBrightness(...)`, `civilTwilight(...)`, `calculateMoonPhase(...)`, `getLiveMoonAngle(...)` in `Astro.h`
 
 
@@ -85,6 +87,14 @@ retries the connection every minute, and `Weather.cpp` drops a forecast after an
 no Wi-Fi still has to wait, because it has no way to know the time.
 
 ## Adding an effect
+
+Every effect is given a `Frame` (`EffectParts.h`) with the ring to draw on, the clock's own picture, the settings, the
+time, the brightness and where the hands are. Use these instead of working them out again:
+
+- `f.startFromClock()` to draw on top of the clock, and `f.onHand(i)` to leave the hands visible
+- `f.count` for the number of LEDs, and `f.now` for the time in milliseconds
+- `f.when` with a `Schedule` to decide when to play
+- `f.level(least)` for a brightness that follows the clock
 
 1. Write `EffectName.cpp` with `#include "EffectParts.h"`.
 2. Declare its functions in `EffectParts.h`.

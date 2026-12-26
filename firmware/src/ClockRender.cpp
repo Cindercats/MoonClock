@@ -2,6 +2,7 @@
 #include <math.h>
 #include "ClockParts.h"
 #include "Effects.h"
+#include "Ring.h"
 
 // Swap channels to suit the strip's colour order (FastLED is set to RGB)
 CRGB remapColorWW(uint8_t r, uint8_t g, uint8_t b) {
@@ -60,13 +61,14 @@ bool renderMoonClock() {
     bool sweep = lastShown >= 0 && (total - lastShown + 1440) % 1440 == 1;
     int frames = sweep ? 8 : 1;
 
+    const int count = ringSize(config);
     static CRGB target[NUM_LEDS];
     memcpy(target, clockFrame, sizeof(target));
     for (int f = 1; f <= frames; f++) {
         float t = sweep ? lastShown + (float)f / frames : total;
         generateLEDStripBuffer(((int)t / 60) % 24, fmod(t, 60.0f), moonPhase,
-                               ledBuffer, min(config.ledCount, NUM_LEDS), renderCfg);
-        for (int i = 0; i < config.ledCount && i < NUM_LEDS; i++) {
+                               ledBuffer, count, renderCfg);
+        for (int i = 0; i < count; i++) {
             CRGB c = remapColorWW(ledBuffer[i].r, ledBuffer[i].g, ledBuffer[i].b);
             target[i] = CRGB(c.r * br, c.g * br, c.b * br);
         }
