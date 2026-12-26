@@ -191,7 +191,7 @@ void test_loadKeepsSavedValuesWithinLimits() {
     store.floats["brNight"] = 7.0f;
     ConfigSettings b;
     loadSettings(store, b);
-    TEST_ASSERT_EQUAL_INT(198, b.ledCount);
+    TEST_ASSERT_EQUAL_INT(NUM_LEDS, b.ledCount);
     TEST_ASSERT_EQUAL_INT(3, b.rainSeconds);
     TEST_ASSERT_FLOAT_WITHIN(0.001, 1.0, b.brightnessNight);
 }
@@ -376,7 +376,14 @@ void test_apply_keepsNumbersWithinTheirLimits() {
     TEST_ASSERT_FLOAT_WITHIN(0.001, 90.0, c.latitude);
     TEST_ASSERT_EQUAL_INT(0, c.chimeFromHour);
     apply(c, "{\"ledCount\":0}");
-    TEST_ASSERT_EQUAL_INT(1, c.ledCount);
+    TEST_ASSERT_EQUAL_INT(MIN_LED_COUNT, c.ledCount);
+    // clocks are built with 60 to 255 LEDs
+    apply(c, "{\"ledCount\":59}");
+    TEST_ASSERT_EQUAL_INT(60, c.ledCount);
+    apply(c, "{\"ledCount\":255}");
+    TEST_ASSERT_EQUAL_INT(255, c.ledCount);
+    apply(c, "{\"ledCount\":256}");
+    TEST_ASSERT_EQUAL_INT(255, c.ledCount);
 }
 
 void test_apply_ignoresNullsWrongTypesAndUnknownNames() {

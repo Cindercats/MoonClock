@@ -12,7 +12,7 @@
 CRGB leds[NUM_LEDS];
 CRGB clockFrame[NUM_LEDS];  // the clock without any effects
 ConfigSettings config;
-RGBColor ledBuffer[198];
+RGBColor ledBuffer[NUM_LEDS];
 
 void setup() {
     Serial.begin(115200);
@@ -105,6 +105,8 @@ void loop() {
         }
 
         // CHANGED: animate the effects on top of the clock
-        if (lastRender != 0) updateEffects(leds, clockFrame, config);
+        // A timer can be asked for before the clock has been drawn. It has to be let
+        // through here, because the clock waits for it to finish
+        if (lastRender != 0 || ringBusy()) updateEffects(leds, clockFrame, config);
     }
 }

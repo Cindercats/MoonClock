@@ -39,7 +39,7 @@ static const SettingDesc kSettings[] = {
 
     // Display
     {"displayTime",        "dispTime",    KIND_BOOL,  OFF(displayTime),        SZ(displayTime),        0, 1, 1, nullptr, 0, true, true},
-    {"ledCount",           "ledCount",    KIND_INT,   OFF(ledCount),           SZ(ledCount),           1, NUM_LEDS, DEFAULT_LED_COUNT, nullptr, 0, true, true},
+    {"ledCount",           "ledCount",    KIND_INT,   OFF(ledCount),           SZ(ledCount),           MIN_LED_COUNT, NUM_LEDS, DEFAULT_LED_COUNT, nullptr, 0, true, true},
 
     // Location
     {"latitude",           "lat",         KIND_FLOAT, OFF(latitude),           SZ(latitude),           -90, 90, 51.5, nullptr, 0, true, true},

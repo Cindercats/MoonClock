@@ -20,6 +20,18 @@ inline bool inHoursInclusive(int hour, int from, int to) {
     return (from <= to) ? (hour >= from && hour <= to) : (hour >= from || hour <= to);
 }
 
+// A different number for every minute of every day. Remember the last one to tell whether
+// something has already happened this minute: the time alone would look the same tomorrow.
+inline long minuteStamp(const struct tm &t) {
+    return (t.tm_year * 366L + t.tm_yday) * 1440L + t.tm_hour * 60 + t.tm_min;
+}
+
+// Brings any position, however far past either end, back onto a ring of LEDs
+inline int ringIndex(int position, int count) {
+    int i = position % count;
+    return i < 0 ? i + count : i;
+}
+
 // Number of LEDs between two positions on a ring
 inline int circularDistance(int a, int b, int count) {
     int d = abs(a - b);

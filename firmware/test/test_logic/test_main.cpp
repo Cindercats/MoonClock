@@ -50,6 +50,33 @@ void test_wifi_newAddressIsShown() {
     TEST_ASSERT_EQUAL_INT(VIEW_CLOCK, s.update(true, 52, 15000, 5000));
 }
 
+// --- ring positions and "has it already played?" ----------------------------
+
+void test_ringIndex_isAlwaysOnTheRing() {
+    TEST_ASSERT_EQUAL_INT(0, ringIndex(0, 198));
+    TEST_ASSERT_EQUAL_INT(197, ringIndex(-1, 198));
+    TEST_ASSERT_EQUAL_INT(0, ringIndex(198, 198));
+    for (int count = 1; count <= NUM_LEDS; count++) {
+        for (int position = -400; position <= 400; position++) {
+            int i = ringIndex(position, count);
+            TEST_ASSERT_TRUE(i >= 0 && i < count && (position - i) % count == 0);
+        }
+    }
+}
+
+void test_minuteStamp_differsEachMinuteAndDay() {
+    struct tm a = {};
+    a.tm_year = 126; a.tm_yday = 364; a.tm_hour = 8; a.tm_min = 5;
+    struct tm later = a, tomorrow = a, newYear = a;
+    later.tm_min = 6;
+    tomorrow.tm_yday = 365;
+    newYear.tm_year = 127; newYear.tm_yday = 0;
+    TEST_ASSERT_TRUE(minuteStamp(a) == minuteStamp(a));
+    TEST_ASSERT_TRUE(minuteStamp(later) == minuteStamp(a) + 1);
+    TEST_ASSERT_TRUE(minuteStamp(tomorrow) != minuteStamp(a));
+    TEST_ASSERT_TRUE(minuteStamp(newYear) > minuteStamp(tomorrow));
+}
+
 // --- the full moon night ---------------------------------------------------
 
 static time_t utc(int y, int m, int d, int hh, int mm) {
@@ -370,6 +397,22 @@ void test_hands_areThreeLedsWideAndTheHourHandShowsEitherSideWhenTheyMeet() {
     TEST_ASSERT_EQUAL_INT(6, litCount(buffer, 198));
 }
 
+void test_buffer_everyRingSizeStaysInside() {
+    static RGBColor box[NUM_LEDS + 20];
+    ConfigSettings c = drawingConfig();
+    for (int count = MIN_LED_COUNT; count <= NUM_LEDS; count++) {
+        for (int minute = 0; minute < 720; minute += 7) {
+            for (RGBColor &p : box) p = {1, 2, 3};
+            generateLEDStripBuffer(minute / 60, minute % 60, 0.5f, box + 10, count, c);
+            TEST_ASSERT_EQUAL_INT(count, litCount(box + 10, count));  // full moon lights every LED
+            for (int g = 0; g < 10; g++) {
+                TEST_ASSERT_EQUAL_INT(1, box[g].r);
+                TEST_ASSERT_EQUAL_INT(1, box[10 + count + g].r);
+            }
+        }
+    }
+}
+
 void test_specialDate_everyYearOrOneYear() {
     SpecialDate every = {7, 4, "#FF0000", 0};
     TEST_ASSERT_TRUE(specialDateMatches(every, 7, 4, 2027));
@@ -455,6 +498,9 @@ int main(int, char **) {
     RUN_TEST(test_wifi_startUp);
     RUN_TEST(test_wifi_dropoutKeepsTheClockRunning);
     RUN_TEST(test_wifi_newAddressIsShown);
+    RUN_TEST(test_ringIndex_isAlwaysOnTheRing);
+    RUN_TEST(test_buffer_everyRingSizeStaysInside);
+    RUN_TEST(test_minuteStamp_differsEachMinuteAndDay);
     RUN_TEST(test_fullMoonTime_agreesWithTheTable);
     RUN_TEST(test_fullMoonNight_earlyMorning);
     RUN_TEST(test_fullMoonNight_evening);

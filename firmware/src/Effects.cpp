@@ -41,7 +41,7 @@ bool updateEffects(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &con
         stopShow();
         stopMeteor();
         drawing = true;   // so the clock is put back afterwards
-        drawTimer(leds, constrain(config.ledCount, 3, NUM_LEDS), now);
+        drawTimer(leds, constrain(config.ledCount, MIN_LED_COUNT, NUM_LEDS), now);
         return true;
     }
 
@@ -79,7 +79,7 @@ bool updateEffects(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &con
     if (!demo) checkPagan(config, now);
     if (showActive()) {
         drawing = true;
-        return updateShow(leds, clockFrame, config, constrain(config.ledCount, 3, NUM_LEDS), now);
+        return updateShow(leds, clockFrame, config, constrain(config.ledCount, MIN_LED_COUNT, NUM_LEDS), now);
     }
 
     if (demoRequested == EFFECT_CHIME) {
@@ -120,7 +120,7 @@ bool updateEffects(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &con
     bool allowed = night && config.brightnessNight > 0;
     bool starsOn = demo ? demo == EFFECT_STARS : allowed && (config.effectFlags & EFFECT_STARS);
     bool meteorsOn = demo ? demo == EFFECT_SHOOTING : allowed && (config.effectFlags & EFFECT_SHOOTING);
-    int count = constrain(config.ledCount, 3, NUM_LEDS);
+    int count = constrain(config.ledCount, MIN_LED_COUNT, NUM_LEDS);
 
     // Decide when the next shooting star appears
     if (demo == EFFECT_SHOOTING) {

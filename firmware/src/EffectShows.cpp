@@ -26,7 +26,7 @@ static unsigned long birthdayLength();  // defined further down
 
 // New Year starts at 23:59:50. Other dates play at 5, 20, 35 and 50 minutes
 void checkDates(const ConfigSettings &config, unsigned long now) {
-    static int lastSlot = -1;
+    static long lastSlot = -1;
     struct tm t = {};
     if (activeShow || config.useManualTime || !getLocalTime(&t, 10)) return;
     int month = t.tm_mon + 1, day = t.tm_mday, h = t.tm_hour;
@@ -36,7 +36,7 @@ void checkDates(const ConfigSettings &config, unsigned long now) {
         startShow(EFFECT_NEWYEAR, now - (t.tm_sec - 50) * 1000UL, COUNTDOWN_MS + FIREWORKS_MS, "#000000");
         return;
     }
-    int slot = h * 60 + t.tm_min;
+    long slot = minuteStamp(t);
     if (t.tm_min % 15 != 5 || slot == lastSlot) return;
 
     // The birthday surprise needs no setting: it plays from 07:00 to 22:00 on 5 May
@@ -64,16 +64,17 @@ void checkDates(const ConfigSettings &config, unsigned long now) {
 // Plays at the chosen interval, within the chime hours. When snow is expected the
 // snow show plays instead of the rain ripple, using the same interval and length.
 void checkRain(const ConfigSettings &config, unsigned long now) {
-    static int lastSlot = -1;
+    static long lastSlot = -1;
     struct tm t = {};
     bool snow = (config.effectFlags & EFFECT_SNOW) && snowChance() >= config.snowThreshold;
     bool rain = (config.effectFlags & EFFECT_RAIN) && rainChance() >= config.rainThreshold;
     if (activeShow || !(snow || rain)) return;
     if (config.useManualTime || !getLocalTime(&t, 10)) return;
-    int h = t.tm_hour, slot = h * 60 + t.tm_min;
+    int h = t.tm_hour, minutes = h * 60 + t.tm_min;
+    long slot = minuteStamp(t);
     int every = max(1, config.rainEveryMinutes);
     // offset by 2 minutes so it doesn't usually land on the hourly chime
-    if (slot % every != 2 % every || slot == lastSlot) return;
+    if (minutes % every != 2 % every || slot == lastSlot) return;
     int from = config.chimeFromHour, to = config.chimeToHour;
     if (!inHoursInclusive(h, from, to)) return;
     if (calculateCurrentBrightness(h, t.tm_min, config) <= 0.0f) return;
@@ -167,7 +168,7 @@ static void drawBirthday(CRGB *leds, const CRGB *clockFrame, const ConfigSetting
         int start = count / 2 - ((candles - 1) * 3) / 2;
         for (int k = 0; k < candles; k++) {
             int v = random(70, 130);
-            leds[(start + k * 3 + count) % count] = remapColorWW(v, v * 6 / 10, 0);  // flickering flame
+            leds[ringIndex(start + k * 3, count)] = remapColorWW(v, v * 6 / 10, 0);  // flickering flame
         }
     }
 }
@@ -213,8 +214,8 @@ static void drawNewYear(CRGB *leds, int count, unsigned long now) {
     for (auto &b : bursts) {
         int radius = (now - b.start) / 35;
         if (!b.start || radius > 18) continue;
-        leds[(b.centre + radius) % count] = b.colour;
-        leds[(b.centre - radius + count) % count] = b.colour;
+        leds[ringIndex(b.centre + radius, count)] = b.colour;
+        leds[ringIndex(b.centre - radius, count)] = b.colour;
     }
 }
 

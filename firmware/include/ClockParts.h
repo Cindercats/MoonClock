@@ -20,7 +20,7 @@
 extern CRGB leds[NUM_LEDS];
 extern CRGB clockFrame[NUM_LEDS];      // the clock without any effects
 extern ConfigSettings config;
-extern RGBColor ledBuffer[198];
+extern RGBColor ledBuffer[NUM_LEDS];
 
 // Set by the web server (Network.cpp)
 extern bool shouldRestart;

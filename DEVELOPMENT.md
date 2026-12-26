@@ -49,6 +49,8 @@ settings, because the old code only looks for the block that has been removed.
 
 - `inWindow(value, from, to)` and `inHoursInclusive(hour, from, to)` for time ranges that may wrap midnight
 - `nearHand(i, count, hourLED, minuteLED)` to keep effects off the clock hands
+- `ringIndex(position, count)` for any LED position worked out by adding or subtracting, so it cannot leave the array
+- `minuteStamp(time)` to remember when something last played (it includes the date)
 - `rampedBrightness(...)`, `civilTwilight(...)`, `calculateMoonPhase(...)`, `getLiveMoonAngle(...)` in `Astro.h`
 
 
@@ -92,7 +94,7 @@ Two ways, both made from the same build:
 - **Wi-Fi update.** The clock's own page (Wi-Fi tab, "Firmware Update") takes `MoonClock-update.bin`, checks the update password, writes it to the spare program slot and restarts. Settings are kept.
 
 How it works in the code:
-- `firmware/src/FirmwareUpdate.cpp`: `POST /firmware` (the file; password in the `X-Update-Password` header) and `POST /updatepw`. The password is saved in flash under the key `updPw` (a factory reset removes it). With no password set, updates are refused. Five wrong passwords lock it out for a minute.
+- `firmware/src/FirmwareUpdate.cpp`: `POST /firmware` (the file; password in the `X-Update-Password` header) and `POST /updatepw`. The password is saved in flash under the key `updPw` (a factory reset removes it, and needs it: `requireUpdatePassword`). With no password set, updates are refused. Five wrong passwords lock it out for a minute.
 - `firmware/lib/MoonLogic/UpdateCheck.cpp` (tested by `test_update`): refuses files that are not an ESP32-C3 application image, so the full installer file and files for other chips are turned away before anything is written.
 - `partitions_ota.csv`: two 1.875 MB program slots. `tools/make_release.py` stops if the program no longer fits.
 - Nothing can brick the clock through the update: the new program is only used once the whole file has been received and checked. A program that is valid but misbehaves needs the USB installer to replace it.

@@ -40,7 +40,7 @@ const char index_html[] PROGMEM = R"rawliteral(
 <body>
     <div class="container">
         <h2>Moon Clock Control</h2>
-        <div id="versionDisplay" style="color:#888; font-size: 0.8em; margin-bottom: 15px;">Version 0.24.2</div>
+        <div id="versionDisplay" style="color:#888; font-size: 0.8em; margin-bottom: 15px;">Version 0.24.3</div>
 
         <!-- CHANGED: location at the top. It sets the time zone, summer time, dawn and dusk -->
         <div class="card">
@@ -92,7 +92,7 @@ const char index_html[] PROGMEM = R"rawliteral(
 
             <div class="card">
                 <h3>LED Ring & Colors</h3>
-                <div class="row"><label>LED Count:</label><input type="number" id="ledCount"></div>
+                <div class="row"><label>LED Count (60-255):</label><input type="number" id="ledCount" min="60" max="255"></div>
                 <div class="row"><label>Hour Hand Color:</label><input type="color" id="colorHour"></div>
                 <div class="row"><label>Minute Hand Color:</label><input type="color" id="colorMinute"></div>
                 <div class="row"><label>Moon Color:</label><input type="color" id="colorMoon"></div>
@@ -227,7 +227,7 @@ const char index_html[] PROGMEM = R"rawliteral(
                     <div class="row" id="fwCurrentRow"><label>Current password:</label><input type="password" id="fwCurrent" maxlength="32" autocomplete="off"></div>
                     <div class="row"><label>New password:</label><input type="password" id="fwNew" maxlength="32" autocomplete="off"></div>
                     <div class="row"><label>Repeat it:</label><input type="password" id="fwNew2" maxlength="32" autocomplete="off"></div>
-                    <div class="note">6 to 32 letters, numbers or symbols, no spaces. Updates cannot be installed until a password is set. A factory reset removes it.</div>
+                    <div class="note">6 to 32 letters, numbers or symbols, no spaces. Updates and factory reset cannot be used until a password is set. A factory reset removes it.</div>
                     <button style="margin-top:8px" onclick="setUpdatePassword()">Save Password</button>
                     <div id="fwPwStatus" style="margin-top:8px; color:#888;"></div>
                 </details>
@@ -235,8 +235,10 @@ const char index_html[] PROGMEM = R"rawliteral(
 
             <div class="card">
                 <h3>Factory Reset</h3>
-                <div class="note">Erases the Wi-Fi details and every setting. The clock restarts and creates the MoonClock_Setup network again.</div>
+                <div class="note">Erases the Wi-Fi details and every setting. The clock restarts and creates the MoonClock_Setup network again. It needs the update password, which is set under Firmware Update above.</div>
+                <div class="row"><label>Update password:</label><input type="password" id="resetPassword" maxlength="32" autocomplete="off"></div>
                 <button style="background:#c62828" onclick="factoryReset()">Reset to Factory Defaults</button>
+                <div id="resetStatus" style="margin-top:8px; color:#888;"></div>
             </div>
         </div>
 
@@ -346,11 +348,16 @@ const char index_html[] PROGMEM = R"rawliteral(
             });
         }
         async function factoryReset() {
+            const out = el('resetStatus');
+            if (!el('resetPassword').value) { out.innerText = 'Enter the update password'; return; }
             if (!confirm('Erase the Wi-Fi details and ALL settings? This cannot be undone.')) return;
             try {
-                await fetch('/reset', { method: 'POST' });
-                el('status').innerText = 'Reset. Join the MoonClock_Setup network and open 192.168.4.1';
-            } catch(e) { el('status').innerText = 'Error: ' + e; }
+                const res = await fetch('/reset', { method: 'POST', headers: { 'X-Update-Password': el('resetPassword').value } });
+                const reply = await res.json().catch(() => ({}));
+                out.innerText = res.ok ? 'Reset. Join the MoonClock_Setup network and open 192.168.4.1'
+                                       : (reply.message || 'The clock was not reset');
+                if (res.ok) el('resetPassword').value = '';
+            } catch(e) { out.innerText = 'Error: ' + e; }
         }
         async function saveWifi() {
             const wifiSsid = el('wifiSsid').value;

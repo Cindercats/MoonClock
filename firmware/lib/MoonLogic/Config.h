@@ -4,8 +4,9 @@
 #include "EffectIds.h"
 
 #define LED_PIN 4
-#define NUM_LEDS 198
-#define DEFAULT_LED_COUNT 198
+#define NUM_LEDS 255       // the most LEDs a clock can have
+#define DEFAULT_LED_COUNT 198  // until LED Count is set on the web page
+#define MIN_LED_COUNT 60   // the fewest
 
 // A date to celebrate (month 0 = not used). year 0 means every year; otherwise it is
 // the one year (2000 to 2099) in which it is celebrated.
