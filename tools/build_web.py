@@ -5,7 +5,7 @@ web/style.css    its look
 web/app.js       what its buttons and fields do
 
 The style and script are put back inside the page, so the clock still serves one
-page in one go. Run by PlatformIO before every build (see platformio_additions.txt),
+page in one go. Run by PlatformIO before every build (see platformio.ini),
 or by hand:  python tools/build_web.py
 """
 import os

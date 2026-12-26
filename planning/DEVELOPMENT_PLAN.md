@@ -1,3 +1,5 @@
+> **Kept as history.** This describes the first version of the project. For how it works now, see `DEVELOPMENT.md`.
+
 # Moon Clock - Development Plan
 
 ## Project Overview

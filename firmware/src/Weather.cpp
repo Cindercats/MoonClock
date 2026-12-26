@@ -5,13 +5,13 @@
 #include "Weather.h"
 #include "Precip.h"
 
-const unsigned long REFRESH_MS = 15UL * 60UL * 1000UL;  // CHANGED: every 15 minutes, so clock changes are picked up promptly
+const unsigned long REFRESH_MS = 15UL * 60UL * 1000UL;  // every 15 minutes, so clock changes are picked up promptly
 const unsigned long EXPIRE_MS = 60UL * 60UL * 1000UL;   // with no Wi-Fi, stop using a forecast this old
 const unsigned long RETRY_MS = 60UL * 1000UL;           // after a failure
 
 static volatile int chance = -1;
 static volatile int snow = -1;
-static volatile int tzMinutes = 0;      // CHANGED
+static volatile int tzMinutes = 0;
 static volatile bool tzValid = false;
 
 int rainChance() { return chance; }
@@ -37,7 +37,7 @@ static bool fetchForecast(float latitude, float longitude) {
             for (JsonVariant v : doc["hourly"]["precipitation_probability"].as<JsonArray>()) {
                 highest = max(highest, v.as<int>());
             }
-            // CHANGED: the local time zone for this location, as an offset from UTC
+            // The local time zone for this location, as an offset from UTC
             if (!doc["utc_offset_seconds"].isNull()) {
                 tzMinutes = doc["utc_offset_seconds"].as<long>() / 60;
                 tzValid = true;
@@ -74,7 +74,7 @@ static void weatherTask(void *param) {
     for (;;) {
         bool moved = config.latitude != lat || config.longitude != lon;
         if (WiFi.status() == WL_CONNECTED && (moved || millis() - last >= wait)) {
-            if (moved) { chance = -1; snow = -1; tzValid = false; }  // CHANGED: a new place needs a new lookup
+            if (moved) { chance = -1; snow = -1; tzValid = false; }  // a new place needs a new lookup
             lat = config.latitude;
             lon = config.longitude;
             last = millis();

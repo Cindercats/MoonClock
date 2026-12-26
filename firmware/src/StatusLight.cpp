@@ -36,7 +36,7 @@ void snakeTest() {
 void snakeTest() {
     // Light each LED in sequence white, then turn them all off
     for (int i = 0; i < NUM_LEDS; i++) {
-        // CHANGED: half-level white keeps the test at its old brightness and current
+        // half-level white limits the current
         leds[i] = CRGB(128, 128, 128);
         FastLED.show();
         delay(15);
@@ -47,16 +47,16 @@ void snakeTest() {
 }
 #endif
 
-// CHANGED: shows the last number of the IP address as three groups of LEDs
+// Shows the last number of the IP address as three groups of LEDs
 // (hundreds = red, tens = green, units = blue). A zero is one dim white LED
 static void showIpNumber() {
     int number = WiFi.localIP()[3];
     int digits[3] = { number / 100, (number / 10) % 10, number % 10 };
     CRGB colours[3] = { remapColorWW(128, 0, 0), remapColorWW(0, 128, 0), remapColorWW(0, 0, 128) };
-    // CHANGED: wider group gap, so it differs from the single gap between LEDs
-    const int GAP = 5;  // unlit LEDs between groups
+    // unlit LEDs between groups: wider than the single gap between LEDs in a group
+    const int GAP = 5;
 
-    // CHANGED: work out the total width so the number can be centred
+    // Work out the total width so the number can be centred
     int width = 2 * GAP;
     for (int d = 0; d < 3; d++) width += 2 * max(digits[d], 1) - 1;
 
@@ -68,7 +68,7 @@ static void showIpNumber() {
         if (digits[d] == 0) {
             leds[ringIndex(pos++, count)] = remapColorWW(20, 20, 20);
         } else {
-            // CHANGED: one unlit LED between each lit one
+            // One unlit LED between each lit one
             for (int i = 0; i < digits[d]; i++) {
                 leds[ringIndex(pos, count)] = colours[d];
                 pos += 2;

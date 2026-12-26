@@ -14,7 +14,7 @@ void requestDemo(int effect) { demoRequested = effect; }
 
 bool ringBusy() { return timerActive() || showActive(); }
 
-// CHANGED: draws the effects over the clock frame it is given. Returns true if it
+// Draws the effects over the clock frame it is given. Returns true if it
 // drew and showed a frame; false means the caller should show the plain clock.
 // force skips the frame timer, so the clock can redraw its minute change with
 // the effects still showing on top

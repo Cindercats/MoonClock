@@ -5,7 +5,7 @@
 #include "Weather.h"
 #include "TimeUtil.h"
 
-// CHANGED: keeps every local time in step with the chosen location, including
+// Keeps every local time in step with the chosen location, including
 // summer time. The offset is looked up every 15 minutes and remembered, so it
 // also survives a restart with no internet
 void updateTimezone() {

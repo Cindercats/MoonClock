@@ -3,7 +3,7 @@ body { font-family: sans-serif; background: #121212; color: #fff; padding: 20px;
 .row { margin: 10px 0; display: flex; justify-content: space-between; align-items: center; }
 button { background: #0288d1; color: white; border: none; padding: 10px; width: 100%; cursor: pointer; margin-top: 20px; }
 h3 { border-bottom: 1px solid #444; padding-bottom: 5px; margin-top: 15px; }
-/* CHANGED: tabs, cards and small buttons */
+/* Tabs, cards and small buttons */
 .card { background: #2a2a2a; padding: 10px; border-radius: 6px; margin-bottom: 10px; }
 .tabs { display: flex; gap: 4px; margin-bottom: 12px; }
 .tabs button { margin: 0; padding: 8px 2px; flex: 1; background: #2a2a2a; color: #aaa; font-size: 0.85em; }

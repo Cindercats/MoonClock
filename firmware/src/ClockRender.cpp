@@ -3,14 +3,12 @@
 #include "ClockParts.h"
 #include "Effects.h"
 
-// CHANGED: replaced the long, contradictory colour-order notes
 // Swap channels to suit the strip's colour order (FastLED is set to RGB)
 CRGB remapColorWW(uint8_t r, uint8_t g, uint8_t b) {
     return CRGB(g, r, b);
 }
 
-// CHANGED: new function, fades the strip from what it shows now to a new frame
-// CHANGED: shows a clock frame with any effect (glow, stars...) drawn on top
+// Shows a clock frame with any effect (glow, stars...) drawn on top
 static void showWithEffects(const CRGB *base) {
     if (!updateEffects(leds, base, config, true)) {
         memcpy(leds, base, NUM_LEDS * sizeof(CRGB));
@@ -18,7 +16,7 @@ static void showWithEffects(const CRGB *base) {
     }
 }
 
-// CHANGED: fades the clock from what it shows now to a new frame. It works on
+// Fades the clock from what it shows now to a new frame. It works on
 // the clock alone and puts the effects back on top of every step, so a glow or
 // shimmer no longer disappears while the minute changes
 static void fadeTo(const CRGB *target, int durationMs) {
@@ -36,10 +34,8 @@ static void fadeTo(const CRGB *target, int durationMs) {
     showWithEffects(clockFrame);
 }
 
-// CHANGED: returns true/false so the loop knows whether to retry
-// Returns false if it needs the real time and NTP hasn't synced yet
+// Returns false if it needs the real time and it has not synced yet, so the loop tries again
 bool renderMoonClock() {
-    // CHANGED: read the real time, and skip drawing if it is needed but not synced
     struct tm timeInfo = {};
     bool synced = getLocalTime(&timeInfo, 10);
 
@@ -47,11 +43,9 @@ bool renderMoonClock() {
         return false;
     }
 
-    // CHANGED: real time replaces the fixed 12:00; manual time still overrides
     int displayHour = config.useManualTime ? config.testHour : timeInfo.tm_hour;
     int displayMinute = config.useManualTime ? config.testMinute : timeInfo.tm_min;
 
-    // CHANGED: calculated phase unless manual phase is on
     float moonPhase = config.useManualMoonPhase ? config.moonPhase
                                                 : calculateMoonPhase(time(nullptr));
 
@@ -60,7 +54,7 @@ bool renderMoonClock() {
 
     float br = calculateCurrentBrightness(displayHour, displayMinute, config);
 
-    // CHANGED: sweep if time has moved on by one minute, otherwise just fade
+    // Sweep if time has moved on by one minute, otherwise just fade
     static int lastShown = -1;  // minutes after midnight
     int total = displayHour * 60 + displayMinute;
     bool sweep = lastShown >= 0 && (total - lastShown + 1440) % 1440 == 1;
@@ -78,8 +72,7 @@ bool renderMoonClock() {
         }
         fadeTo(target, sweep ? 160 : 600);  // milliseconds per frame
     }
-    memcpy(clockFrame, target, sizeof(clockFrame));  // CHANGED: remember for effects
+    memcpy(clockFrame, target, sizeof(clockFrame));  // remember for effects
     lastShown = total;
-    // CHANGED: report that the clock was drawn
     return true;
 }

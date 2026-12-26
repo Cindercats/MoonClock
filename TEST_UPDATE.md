@@ -12,7 +12,7 @@ The switch is one line in `firmware/include/Version.h`: `#define TEST_UPDATE_BUI
 
 ## Part 1: put the normal program on the clock by cable (once)
 
-1. Make sure `platformio.ini` has the two lines from `platformio_additions.txt` items 3 and 4
+1. Make sure `platformio.ini` has these two lines, as it does in this project
    (`extra_scripts = pre:tools/pio_build_web.py` and `board_build.partitions = partitions_ota.csv`).
 2. Check that `Version.h` says `#define TEST_UPDATE_BUILD 0`.
 3. Plug the clock in by USB and upload as usual (the arrow button in VS Code, or `pio run -t upload`).
