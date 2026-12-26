@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Moon Clock Control</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h2>Moon Clock Control</h2>
+        <div id="versionDisplay" style="color:#888; font-size: 0.8em; margin-bottom: 15px;">Version 0.24.3</div>
+
+        <!-- Location at the top. It sets the time zone, summer time, dawn and dusk -->
+        <div class="card">
+            <h3>Location</h3>
+            <div class="row"><label>Location:</label>
+                <select id="city" onchange="pickCity()">
+                    <option value="51.5,-0.1">London</option>
+                    <option value="55.86,-4.25">Glasgow</option>
+                    <option value="">Custom</option>
+                </select>
+            </div>
+            <div class="row"><label>Search Town:</label><input type="text" id="search"></div>
+            <div class="btnrow"><button onclick="searchTown()">Search</button></div>
+            <div class="row"><select id="results" style="width:100%" onchange="pickResult()"></select></div>
+            <details>
+                <summary class="note">Coordinates</summary>
+                <div class="row"><label>Latitude:</label><input type="number" id="latitude" step="0.01" oninput="matchCity()"></div>
+                <div class="row"><label>Longitude:</label><input type="number" id="longitude" step="0.01" oninput="matchCity()"></div>
+            </details>
+            <div id="localTime" style="color:#888; margin-top:6px;"></div>
+            <div class="note">Sets the local time, summer time, dawn and dusk. Save to apply. Search by <a href="https://open-meteo.com/" style="color:#888;">Open-Meteo.com</a></div>
+        </div>
+
+        <div class="tabs">
+            <button class="active" id="tabbtn-clock" onclick="showTab('clock')">Clock</button>
+            <button id="tabbtn-sky" onclick="showTab('sky')">Sky</button>
+            <button id="tabbtn-effects" onclick="showTab('effects')">Effects</button>
+            <button id="tabbtn-timer" onclick="showTab('timer')">Timer</button>
+            <button id="tabbtn-wifi" onclick="showTab('wifi')">Wi-Fi</button>
+        </div>
+
+        <div class="panel active" id="tab-clock">
+            <div class="card">
+                <h3>Power</h3>
+                <div id="powerState" style="color:#888;"></div>
+                <button style="margin-top:5px" id="powerButton" onclick="togglePower()">Turn Off</button>
+                <div class="row"><label>Use Operating Hours:</label><input type="checkbox" id="operatingEnabled"></div>
+                <div class="row"><label>Switch On At:</label><input type="time" id="onTime"></div>
+                <div class="row"><label>Switch Off At:</label><input type="time" id="offTime"></div>
+                <div class="note">The button overrides the hours until the next switch time.</div>
+            </div>
+
+            <div class="card">
+                <h3>Time & Testing</h3>
+                <div class="row"><label>Manual Hour (0-23):</label><input type="number" id="testHour" min="0" max="23"></div>
+                <div class="row"><label>Manual Minute (0-59):</label><input type="number" id="testMinute" min="0" max="59"></div>
+                <div class="row"><label>Use Manual Time:</label><input type="checkbox" id="useManualTime"></div>
+            </div>
+
+            <div class="card">
+                <h3>LED Ring & Colors</h3>
+                <div class="row"><label>LED Count (60-255):</label><input type="number" id="ledCount" min="60" max="255"></div>
+                <div class="row"><label>Hour Hand Color:</label><input type="color" id="colorHour"></div>
+                <div class="row"><label>Minute Hand Color:</label><input type="color" id="colorMinute"></div>
+                <div class="row"><label>Moon Color:</label><input type="color" id="colorMoon"></div>
+            </div>
+
+            <div class="card">
+                <h3>Brightness & Visibility</h3>
+                <div class="row"><label>Day Brightness:</label><input type="range" id="brightnessDay" min="0.1" max="1" step="0.05"></div>
+                <div class="row"><label>Night Brightness:</label><input type="range" id="brightnessNight" min="0" max="0.5" step="0.02"></div>
+                <div class="row"><label>Display Time (Test):</label><input type="checkbox" id="displayTime"></div>
+            </div>
+        </div>
+
+        <div class="panel" id="tab-sky">
+            <div class="card">
+                <h3>Moon Phase</h3>
+                <div id="liveAngle" style="color:#888;"></div>
+                <div class="row"><label>Use Manual Arc Angle:</label><input type="checkbox" id="useManualArcAngle"></div>
+                <div class="row"><label>Arc Center Angle (0-359):</label><input type="number" id="moonArcAngleOffset" min="0" max="359"></div>
+                <div class="row"><label>Manual Phase (0-1):</label><input type="number" id="moonPhase" min="0" max="1" step="0.01"></div>
+                <div class="row"><label>Use Manual Phase:</label><input type="checkbox" id="useManualMoonPhase"></div>
+            </div>
+
+            <div class="card">
+                <h3>Day &amp; Night</h3>
+                <div id="todayTimes" style="color:#888;"></div>
+                <div class="note">Dawn and dusk are worked out for the location at the top of the page.</div>
+                <div class="row"><label>Use Manual Times:</label><input type="checkbox" id="useManualDayNight"></div>
+                <div class="row"><label>Day Starts:</label><input type="time" id="dayStart"></div>
+                <div class="row"><label>Night Starts:</label><input type="time" id="nightStart"></div>
+            </div>
+        </div>
+
+        <div class="panel" id="tab-effects">
+            <div class="card">
+                <h3>Night Sky</h3>
+                <div class="row"><label>Twinkling Stars</label><span class="ctl"><input type="checkbox" id="starsEnabled"><button class="test" onclick="testEffect('stars')">Test</button></span></div>
+                <div class="row"><label>Shooting Stars</label><span class="ctl"><input type="checkbox" id="shootingEnabled"><button class="test" onclick="testEffect('shooting')">Test</button></span></div>
+                <div class="row"><label>Full Moon Shimmer</label><span class="ctl"><input type="checkbox" id="fullMoonEnabled"><button class="test" onclick="testEffect('fullmoon')">Test</button></span></div>
+                <div class="row"><label>Sunrise &amp; Sunset Glow</label><span class="ctl"><input type="checkbox" id="glowEnabled"><button class="test" onclick="testEffect('glow')">Test</button></span></div>
+            </div>
+
+            <div class="card">
+                <h3>Hourly Chime</h3>
+                <div class="row"><label>Chime</label><span class="ctl"><input type="checkbox" id="chimeEnabled"><button class="test" onclick="testEffect('chime')">Test</button></span></div>
+                <div class="row"><label>First Chime Hour (0-23):</label><input type="number" id="chimeFromHour" min="0" max="23"></div>
+                <div class="row"><label>Last Chime Hour (0-23):</label><input type="number" id="chimeToHour" min="0" max="23"></div>
+            </div>
+
+            <div class="card">
+                <h3>Special Dates</h3>
+                <div class="row"><label>Special Dates</label><span class="ctl"><input type="checkbox" id="datesEnabled"><button class="test" onclick="testEffect('dates')">Test</button></span></div>
+                <div class="note">Christmas and New Year are built in. For each date, keep Every year ticked, or untick it and type the last two digits of the one year (20 is fixed) in which it should be celebrated. The year shown in the date box itself is ignored.</div>
+                <div id="dateRows"></div>
+                <div class="btnrow"><span>Test:</span><button onclick="testEffect('xmas')">Christmas</button><button onclick="testEffect('newyear')">New Year</button></div>
+            </div>
+
+            <div class="card">
+                <h3>Rain Ripple</h3>
+                <div class="row"><label>Rain Ripple</label><span class="ctl"><input type="checkbox" id="rainEnabled"><button class="test" onclick="testEffect('rain')">Test</button></span></div>
+                <div id="rainInfo" style="color:#888;"></div>
+                <div class="row"><label>Play at rain chance (%):</label><input type="number" id="rainThreshold" min="0" max="100"></div>
+                <div class="row"><label>Repeat every (minutes, 1-60):</label><input type="number" id="rainEveryMinutes" min="1" max="60"></div>
+                <div class="row"><label>Lasts (seconds, 3-30):</label><input type="number" id="rainSeconds" min="3" max="30"></div>
+                <div class="note">Snow Warning below uses the same repeat time and length.</div>
+            </div>
+
+            <div class="card">
+                <h3>Snow Warning</h3>
+                <div class="row"><label>Snow Warning</label><span class="ctl"><input type="checkbox" id="snowEnabled"><button class="test" onclick="testEffect('snow')">Test</button></span></div>
+                <div id="snowInfo" style="color:#888;"></div>
+                <div class="row"><label>Play at snow chance (%):</label><input type="number" id="snowThreshold" min="1" max="100"></div>
+                <div class="note">White flakes drift down both sides of the ring. When snow is expected it plays instead of the rain ripple.</div>
+                <div class="note">Weather data by <a href="https://open-meteo.com/" style="color:#888;">Open-Meteo.com</a></div>
+            </div>
+
+            <div class="card">
+                <h3>Pagan Days</h3>
+                <div class="row"><label>Pagan Days</label><span class="ctl"><input type="checkbox" id="paganEnabled"></span></div>
+                <div id="paganInfo" style="color:#888;"></div>
+                <div class="note">The eight festivals of the Wheel of the Year, blood moons (total lunar eclipses), blue moons and supermoons each have their own gentle effect. Festivals play through the chime hours. A moon event plays from dusk to dawn on the night nearest to it.</div>
+                <div class="row"><label>Preview:</label><span class="ctl">
+                    <select id="paganTest">
+                        <option value="0">Samhain (31 Oct)</option>
+                        <option value="1">Yule (winter solstice)</option>
+                        <option value="2">Imbolc (1 Feb)</option>
+                        <option value="3">Ostara (spring equinox)</option>
+                        <option value="4">Beltane (1 May)</option>
+                        <option value="5">Litha (summer solstice)</option>
+                        <option value="6">Lughnasadh (1 Aug)</option>
+                        <option value="7">Mabon (autumn equinox)</option>
+                        <option value="8">Blood moon</option>
+                        <option value="9">Blue moon</option>
+                        <option value="10">Supermoon</option>
+                    </select>
+                    <button class="test" onclick="testEffect('pagan' + el('paganTest').value)">Test</button></span></div>
+            </div>
+        </div>
+
+        <div class="panel" id="tab-timer">
+            <div class="card">
+                <h3>Timer</h3>
+                <div class="row"><label>Timer (minutes):</label><input type="number" id="timerMinutes" min="1" max="180" value="5"></div>
+                <div id="timerLeft" style="color:#888;"></div>
+                <div class="btnrow">
+                    <button onclick="startTimer(el('timerMinutes').value)">Start</button>
+                    <button onclick="startTimer(0)">Cancel</button>
+                    <button style="background:#455a64" onclick="testEffect('timer')">Test</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel" id="tab-wifi">
+            <div class="card">
+                <h3>Wi-Fi</h3>
+                <div class="row"><label>Network Name:</label><input type="text" id="wifiSsid" maxlength="63"></div>
+                <div class="row"><label>Password:</label><input type="password" id="wifiPassword" maxlength="63"></div>
+                <button style="margin-top:0" onclick="saveWifi()">Save Wi-Fi &amp; Restart</button>
+            </div>
+
+            <div class="card">
+                <h3>Firmware Update</h3>
+                <div class="note" id="fwVersion">Program version: ...</div>
+                <div class="note">Install a newer program without a cable. Download MoonClock-update.bin from the installer page, choose it here, enter the update password and press Install. The clock restarts by itself and keeps all its settings.</div>
+                <div class="row"><label>File:</label><input type="file" id="fwFile" accept=".bin"></div>
+                <div class="row"><label>Update password:</label><input type="password" id="fwPassword" maxlength="32" autocomplete="off"></div>
+                <progress id="fwProgress" max="100" value="0" style="width:100%; display:none"></progress>
+                <button id="fwButton" style="margin-top:8px" onclick="uploadFirmware()">Install Update</button>
+                <div id="fwStatus" style="margin-top:8px; color:#888;"></div>
+                <details style="margin-top:10px">
+                    <summary class="note" id="fwPwSummary">Set the update password</summary>
+                    <div class="row" id="fwCurrentRow"><label>Current password:</label><input type="password" id="fwCurrent" maxlength="32" autocomplete="off"></div>
+                    <div class="row"><label>New password:</label><input type="password" id="fwNew" maxlength="32" autocomplete="off"></div>
+                    <div class="row"><label>Repeat it:</label><input type="password" id="fwNew2" maxlength="32" autocomplete="off"></div>
+                    <div class="note">6 to 32 letters, numbers or symbols, no spaces. Updates and factory reset cannot be used until a password is set. A factory reset removes it.</div>
+                    <button style="margin-top:8px" onclick="setUpdatePassword()">Save Password</button>
+                    <div id="fwPwStatus" style="margin-top:8px; color:#888;"></div>
+                </details>
+            </div>
+
+            <div class="card">
+                <h3>Factory Reset</h3>
+                <div class="note">Erases the Wi-Fi details and every setting. The clock restarts and creates the MoonClock_Setup network again. It needs the update password, which is set under Firmware Update above.</div>
+                <div class="row"><label>Update password:</label><input type="password" id="resetPassword" maxlength="32" autocomplete="off"></div>
+                <button style="background:#c62828" onclick="factoryReset()">Reset to Factory Defaults</button>
+                <div id="resetStatus" style="margin-top:8px; color:#888;"></div>
+            </div>
+        </div>
+
+        <div class="savebar">
+            <button onclick="saveSettings()">Save All Settings</button>
+            <div id="status" style="margin-top: 10px; text-align: center; color: #4caf50;"></div>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>

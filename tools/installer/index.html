@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moon Clock installer</title>
+<style>
+  :root { --bg:#121212; --card:#1e1e1e; --ink:#eee; --dim:#9aa; --accent:#0288d1; --gold:#c9992b; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f3f4f8; --card:#fff; --ink:#1b2233; --dim:#5b6475; } }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--ink); font-family:system-ui,sans-serif; line-height:1.5; }
+  main { max-width:620px; margin:0 auto; }
+  h1 { margin:8px 0 2px; font-size:1.6em; }
+  h2 { font-size:1.1em; color:var(--gold); margin:0 0 6px; }
+  .sub { color:var(--dim); margin:0 0 18px; }
+  section { background:var(--card); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  ol, ul { padding-left:1.3em; margin:6px 0; }
+  li { margin:3px 0; }
+  .install { text-align:center; padding:8px 0 4px; }
+  #nosupport { display:none; color:#e57373; margin-top:8px; }
+  a { color:var(--accent); }
+  code { background:rgba(128,128,128,.2); padding:1px 5px; border-radius:4px; }
+  .small { color:var(--dim); font-size:.9em; }
+  esp-web-install-button button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:12px 28px; font-size:1.05em; cursor:pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Moon Clock</h1>
+  <p class="sub">Program version {{VERSION}}</p>
+
+  <section>
+    <h2>Install with a USB cable</h2>
+    <p>For a new clock, or to rescue one that will not start.</p>
+    <ol>
+      <li>Open this page in <b>Chrome</b> or <b>Edge</b> on a Windows PC, Mac or Chromebook (or Chrome on an Android phone with a USB-OTG cable).</li>
+      <li>Plug the clock into the computer with a USB cable that carries data (some charge-only cables do not).</li>
+      <li>Press <b>Install</b>, choose the clock's port from the list, then choose <b>Install Moon Clock</b>.</li>
+      <li>When it asks about <b>Erase device</b>, leave the box <b>unticked</b> to keep your Wi-Fi details and settings. Tick it only to start again from nothing.</li>
+      <li>Wait until it says it has finished.</li>
+    </ol>
+    <div class="install">
+      <esp-web-install-button manifest="manifest.json">
+        <button slot="activate">Install Moon Clock {{VERSION}}</button>
+        <span slot="unsupported">This browser cannot install to a clock. Use Chrome or Edge.</span>
+        <span slot="not-allowed">The installer needs this page to be opened over https.</span>
+      </esp-web-install-button>
+    </div>
+    <p class="small">If the clock does not appear in the list: unplug it, hold the <b>BOOT</b> button, plug it back in, then release the button and try again. On Windows, a driver for the USB chip is not needed for this board.</p>
+  </section>
+
+  <section>
+    <h2>Update over Wi-Fi (no cable)</h2>
+    <p>For a clock that is already working. You need the update password that was set on the clock's page.</p>
+    <ol>
+      <li><a href="firmware/MoonClock-update.bin" download>Download MoonClock-update.bin</a> ({{UPDATE_KB}} KB) to your phone or computer.</li>
+      <li>Open the clock's web page, go to the <b>Wi-Fi</b> tab and find <b>Firmware Update</b>.</li>
+      <li>Choose the downloaded file, enter the update password and press <b>Install Update</b>.</li>
+      <li>The clock restarts by itself after about 20 seconds and the page reloads. Settings are kept.</li>
+    </ol>
+    <p class="small">The first time, set the update password under "Set the update password" in the same card. A clock installed before version 0.22 needs one USB install first.</p>
+  </section>
+
+  <section>
+    <h2>Which file is which</h2>
+    <ul>
+      <li><code>MoonClock-full.bin</code>: everything in one file, for people who write it to the board with their own tools. The Install button does not use it. It <b>erases all settings</b>.</li>
+      <li><code>MoonClock-update.bin</code>: the program only, for the clock's own update page. The clock's update page refuses the full file.</li>
+    </ul>
+  </section>
+</main>
+<script type="module" src="https://cdn.jsdelivr.net/npm/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+</body>
+</html>
