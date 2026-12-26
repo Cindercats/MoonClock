@@ -53,8 +53,10 @@ The main loop's own code (drawing, effects, power) can read `config` directly.
    key it is saved under (15 characters at most), its type, limits and default.
    For a tick box that switches an effect on and off, add an `EFFECT_` number in `EffectIds.h`
    and a `KIND_FLAG` line instead.
-3. Add the control to `web/index.html`, and read and send it in `web/app.js`.
-4. Run `python tools/check_web.py`. It fails if the page uses a name the table does not have.
+3. Add the control to `web/index.html`, with the setting's name as its `id`, and add the name to `SETTINGS` in
+   `web/app.js`. The type of control decides how the value is shown and read: a tick box, a `time` box (kept as minutes
+   after midnight), a colour, or a number. A number that may have decimals needs a `step`, such as `step="0.01"`.
+4. Run `python tools/check_web.py`. It fails if the table, the list and the controls do not match.
 
 Saving, loading, limits, defaults and the web page's data all follow from that one line.
 

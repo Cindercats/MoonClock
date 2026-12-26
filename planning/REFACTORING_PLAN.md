@@ -3,8 +3,8 @@
 Reviewed on 26 December 2026 at version 0.24.2: the firmware, web page, tools and tests. The
 findings come from reading the code, plus compiler warnings and a few calculations. None has been reproduced on a clock.
 
-**Progress:** steps 1 to 5 are done. In step 1, S1, S4, S5, S6 and the factory reset part of S3 are fixed. They were checked on a computer
-with stand-ins for the hardware, comparing the old and new code. Version 0.24.5 (steps 1 to 4) has been installed on a clock and appears to work correctly. Step 5 (0.24.6) has not been on a clock yet.
+**Progress:** steps 1 to 6 are done. In step 1, S1, S4, S5, S6 and the factory reset part of S3 are fixed. They were checked on a computer
+with stand-ins for the hardware, comparing the old and new code. Version 0.24.5 (steps 1 to 4) has been installed on a clock and appears to work correctly. Steps 5 (0.24.6) and 6 (0.24.7) have not been on a clock yet.
 
 ## Overall
 
@@ -102,9 +102,14 @@ so a later problem can be traced to one kind of change.
   the clock returns one frame (0.03 seconds) later after an effect.
 - Also different: an unknown test name is refused instead of showing stars, and a show no longer cuts into a chime.
 
-### Step 6: web page and access (S3, R6)
-- `app.js` loads and saves from one list of settings.
-- Decide whether settings changes and power should also ask for the update password, as factory reset now does.
+### Step 6: web page and access (done: R6, and S3 as decided below)
+- `app.js` loads and saves from one list of settings. Each control's id is the setting's name.
+- `check_web.py` and `test_settings` fail if a setting is missing from the list or has no control.
+- Also fixed: saving when the page could not load the settings sent blank boxes, which switched the effects off and
+  turned the colours black. The page now refuses to save until the settings have loaded.
+- Checked by running the old and new pages in Chrome with a stand-in for the clock. Apart from that fix, they showed and
+  sent the same in every case.
+- Settings changes and power stay without a password.
 
 ### Step 7: smoother drawing (S7, S8)
 - Move the hands a little each frame instead of pausing the loop.
@@ -128,7 +133,4 @@ so a later problem can be traced to one kind of change.
 - Factory reset needs the update password. A forgotten password is cleared by a USB install with **Erase device** ticked.
 - The simulator is no longer used and has been removed.
 - Clocks are built in different sizes, so LED Count stays on the page. Clocks have 60 to 255 LEDs.
-
-## Decisions needed
-
-1. Should settings changes and the power button also need the password? (step 6)
+- Settings changes and the power button do not ask for a password, so anyone on the home network can use them.

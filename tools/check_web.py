@@ -20,27 +20,28 @@ to_web = {n for n, f, t in rows if t == "true"}
 runtime = set(re.search(r'kRuntimeConfigFields\[\] = \{(.*?)nullptr', table, re.S).group(1).replace('"', "").replace(",", " ").split())
 errors = []
 
-# 1. every data.xxx the page reads is sent by the clock
-sent = to_web | runtime | {"dates"}
-for name in sorted(set(re.findall(r"\bdata\.(\w+)", js))):
+listed = re.search(r"const SETTINGS = \[(.*?)\];", js, re.S)
+saved = re.findall(r"'(\w+)'", listed.group(1)) if listed else []
+
+# 1. every data.xxx the page reads, and every setting it shows, is sent by the clock
+sent = to_web | runtime
+for name in sorted(set(re.findall(r"\bdata\.(\w+)", js)) | set(saved)):
     if name not in sent:
-        errors.append("the page reads data.%s but the clock does not send it" % name)
+        errors.append("the page reads %s but the clock does not send it" % name)
 
-# 2. every name the page saves is accepted by the clock
-block = re.search(r"let data = \{(.*?)\n\s*\};", js, re.S)
-body = re.sub(r"//[^\n]*", "", block.group(1))
-accepted = from_web | {"dates"}
-for name in re.findall(r"(\w+):\s", body):
-    if name not in accepted:
-        errors.append("the page sends %s but the clock ignores it" % name)
+# 2. the page's list has every setting it may change, once. The Wi-Fi details are saved by their own button
+wifi = {"wifiSsid", "wifiPassword"}
+for name in sorted(set(saved) - from_web):
+    errors.append("the page sends %s but the clock ignores it" % name)
+for name in sorted(from_web - wifi - set(saved)):
+    errors.append("%s is missing from SETTINGS in web/app.js" % name)
+for name in sorted(n for n in set(saved) if saved.count(n) > 1):
+    errors.append("%s is in SETTINGS in web/app.js twice" % name)
 
-# 3. every setting the page may change has a control (times and location are shown differently)
-special = {"dayStartMinutes", "nightStartMinutes", "onMinutes", "offMinutes", "latitude", "longitude"}
+# 3. every setting the page may change has one control
 for name in sorted(from_web):
-    if name in special or name == "wifiPassword":
-        continue
-    if 'id="%s"' % name not in html:
-        errors.append("no control with id %s" % name)
+    if html.count('id="%s"' % name) != 1:
+        errors.append("web/index.html needs one control with id %s" % name)
 
 # 4. the version shown on the page is the program's version
 version = re.search(r'MOONCLOCK_VERSION "([^"]+)"', open(os.path.join(root, "firmware", "include", "Version.h"), encoding="utf-8").read()).group(1)
