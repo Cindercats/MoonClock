@@ -72,6 +72,10 @@ tests run on a computer, without a clock:
 pio test -e native
 ```
 
+## Licence
+
+[MIT](LICENSE): you may use, change and share it, as long as you keep the licence notice.
+
 ## Thanks to
 
 - [Open-Meteo](https://open-meteo.com/) for weather forecasts, time zones and town search
