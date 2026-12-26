@@ -39,8 +39,6 @@ void setup() {
     initWebServer(config);
     startWeather(config);  // also looks up the time zone for the chosen location
     startPaganDates();     // collects the solstice and equinox dates
-
-    statusLightStart();
 }
 
 void loop() {
@@ -68,8 +66,9 @@ void loop() {
         ESP.restart();
     }
 
-    if (WiFi.status() == WL_CONNECTED &&
-        statusNumberDone()) {
+    // Wi-Fi is needed to find out the time, but not to keep it: once the clock has been
+    // drawn it carries on through a dropout
+    if (clockMayDraw()) {
         // CHANGED: stay dark while switched off
         updatePower(millis());
         if (!clockPower) return;
@@ -95,6 +94,7 @@ void loop() {
             // CHANGED: don't draw the clock over a timer or celebration
             if (!ringBusy() && (lastRender == 0 || minute != lastMinute || now - lastRender >= 60000)) {
                 if (renderMoonClock()) {
+                    clockWasDrawn();
                     lastRender = now;
                     lastMinute = minute;
                 }
