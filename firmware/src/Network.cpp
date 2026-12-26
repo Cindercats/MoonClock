@@ -151,8 +151,9 @@ void initWebServer(ConfigSettings &config) {
         request->send(200, "application/json", "{\"remaining\":" + String(timerRemaining()) + "}");
     });
 
-    // CHANGED: factory reset, done by loop() after this reply has been sent
+    // Factory reset, done by loop() after this reply has been sent. It needs the update password
     server.on("/reset", HTTP_POST, [](AsyncWebServerRequest * request) {
+        if (!requireUpdatePassword(request)) return;
         factoryReset = true;
         request->send(200, "application/json", "{\"status\":\"resetting\"}");
     });

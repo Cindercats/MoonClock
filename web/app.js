@@ -98,11 +98,16 @@ function readDates() {
     });
 }
 async function factoryReset() {
+    const out = el('resetStatus');
+    if (!el('resetPassword').value) { out.innerText = 'Enter the update password'; return; }
     if (!confirm('Erase the Wi-Fi details and ALL settings? This cannot be undone.')) return;
     try {
-        await fetch('/reset', { method: 'POST' });
-        el('status').innerText = 'Reset. Join the MoonClock_Setup network and open 192.168.4.1';
-    } catch(e) { el('status').innerText = 'Error: ' + e; }
+        const res = await fetch('/reset', { method: 'POST', headers: { 'X-Update-Password': el('resetPassword').value } });
+        const reply = await res.json().catch(() => ({}));
+        out.innerText = res.ok ? 'Reset. Join the MoonClock_Setup network and open 192.168.4.1'
+                               : (reply.message || 'The clock was not reset');
+        if (res.ok) el('resetPassword').value = '';
+    } catch(e) { out.innerText = 'Error: ' + e; }
 }
 async function saveWifi() {
     const wifiSsid = el('wifiSsid').value;

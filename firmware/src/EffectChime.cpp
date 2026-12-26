@@ -18,12 +18,12 @@ bool chimeActive() { return chimePulses != 0; }
 
 // Starts a chime just after each new hour, within the chosen hours
 void checkChime(const ConfigSettings &config, unsigned long now) {
-    static int lastHour = -1;
+    static long lastChime = -1;
     struct tm t = {};
     if (!(config.effectFlags & EFFECT_CHIME) || config.useManualTime || !getLocalTime(&t, 10)) return;
     // wait 3 seconds so the hands finish moving first
-    if (t.tm_min != 0 || t.tm_sec < 3 || t.tm_hour == lastHour) return;
-    lastHour = t.tm_hour;
+    if (t.tm_min != 0 || t.tm_sec < 3 || minuteStamp(t) == lastChime) return;
+    lastChime = minuteStamp(t);
     int from = config.chimeFromHour, to = config.chimeToHour, h = t.tm_hour;
     if (inHoursInclusive(h, from, to) && calculateCurrentBrightness(h, 0, config) > 0.0f) startChime(h, now);
 }
@@ -31,7 +31,7 @@ void checkChime(const ConfigSettings &config, unsigned long now) {
 // Draws one frame: a comet lap, then one pulse for each hour
 void drawChime(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &config, unsigned long now) {
     memcpy(leds, clockFrame, NUM_LEDS * sizeof(CRGB));
-    int count = constrain(config.ledCount, 3, NUM_LEDS);
+    int count = constrain(config.ledCount, MIN_LED_COUNT, NUM_LEDS);
     unsigned long age = now - chimeStart;
 
     if (age < LAP_MS) {

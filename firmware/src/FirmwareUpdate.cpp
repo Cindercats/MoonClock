@@ -13,11 +13,10 @@ extern bool shouldRestart;  // Network.cpp: loop() restarts the clock
 
 static const char *const PW_KEY = "updPw";
 static LoginGuard guard;
-static bool uploading = false;      // an update is being written
-static bool uploadAllowed = false;  // this upload passed the password and file checks
-static bool uploadDone = false;     // written and verified
-static int uploadStatus = 400;
-static const char *uploadError = nullptr;
+static AsyncWebServerRequest *uploader = nullptr;  // the request writing an update, if any
+
+// How an upload ended. Each request keeps its own, so one cannot disturb another.
+struct UploadResult { int status; const char *message; };
 
 static bool loadPassword(char *out, size_t size) {
     out[0] = 0;
@@ -31,67 +30,82 @@ bool updatePasswordSet() {
     return loadPassword(pw, sizeof(pw));
 }
 
-static void refuse(int status, const char *message) {
-    uploadStatus = status;
-    uploadError = message;
+// Checks the password sent with a request. Returns nullptr if it is right, otherwise what
+// to tell the user. Five wrong ones lock it for a minute, wherever they were tried.
+static const char *passwordProblem(AsyncWebServerRequest *request, int &status) {
+    unsigned long now = millis();
+    char pw[40];
+    if (guard.locked(now)) { status = 429; return "Too many wrong passwords. Wait a minute and try again"; }
+    if (!loadPassword(pw, sizeof(pw))) { status = 403; return "No update password is set yet. Set one first"; }
+    if (!passwordsMatch(pw, request->header("X-Update-Password").c_str())) {
+        guard.fail(now);
+        status = 401;
+        return "Wrong password";
+    }
+    guard.ok();
+    return nullptr;
+}
+
+static void sendError(AsyncWebServerRequest *request, int status, const char *message) {
+    request->send(status, "application/json", String("{\"status\":\"error\",\"message\":\"") + message + "\"}");
+}
+
+bool requireUpdatePassword(AsyncWebServerRequest *request) {
+    int status = 0;
+    const char *problem = passwordProblem(request, status);
+    if (problem) sendError(request, status, problem);
+    return !problem;
+}
+
+static void finish(AsyncWebServerRequest *request, int status, const char *message) {
+    UploadResult *result = (UploadResult *)malloc(sizeof(UploadResult));
+    if (!result) return;
+    *result = { status, message };
+    request->_tempObject = result;  // the web server frees it with the request
 }
 
 static void onUpload(AsyncWebServerRequest *request, const String &filename, size_t index, uint8_t *data, size_t len, bool final) {
+    if (request->_tempObject) return;  // already finished or refused: ignore the rest of the file
     if (index == 0) {
-        uploadAllowed = false;
-        uploadDone = false;
-        uploadError = nullptr;
-        unsigned long now = millis();
-        char pw[40];
-        if (uploading) { refuse(409, "Another update is already running"); return; }
-        if (guard.locked(now)) { refuse(429, "Too many wrong passwords. Wait a minute and try again"); return; }
-        if (!loadPassword(pw, sizeof(pw))) { refuse(403, "No update password is set yet. Set one first"); return; }
-        String given = request->header("X-Update-Password");
-        if (!passwordsMatch(pw, given.c_str())) {
-            guard.fail(now);
-            refuse(401, "Wrong password");
-            return;
-        }
-        guard.ok();
+        if (uploader || shouldRestart) { finish(request, 409, "Another update is already running"); return; }
+        int status = 0;
+        const char *problem = passwordProblem(request, status);
+        if (problem) { finish(request, status, problem); return; }
         FirmwareCheck check = checkFirmwareStart(data, len);
-        if (check != FW_OK) { refuse(400, firmwareCheckMessage(check)); return; }
-        if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) { refuse(500, "The clock could not start the update"); return; }
-        uploading = true;
-        uploadAllowed = true;
+        if (check != FW_OK) { finish(request, 400, firmwareCheckMessage(check)); return; }
+        if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) { finish(request, 500, "The clock could not start the update"); return; }
+        uploader = request;
         // if the page goes away part-way, throw the half-written program away
-        request->onDisconnect([]() {
-            if (uploading) {
+        request->onDisconnect([request]() {
+            if (uploader == request) {
                 Update.abort();
-                uploading = false;
+                uploader = nullptr;
             }
         });
     }
-    if (!uploadAllowed) return;
+    if (request != uploader) return;
     if (Update.write(data, len) != len) {
         Update.abort();
-        uploading = false;
-        uploadAllowed = false;
-        refuse(500, "Writing to the clock failed");
+        uploader = nullptr;
+        finish(request, 500, "Writing to the clock failed");
         return;
     }
     if (final) {
-        uploadAllowed = false;
-        uploading = false;
-        if (Update.end(true)) uploadDone = true;
-        else refuse(400, "The file was damaged or incomplete");
+        uploader = nullptr;
+        if (Update.end(true)) finish(request, 200, "ok");
+        else finish(request, 400, "The file was damaged or incomplete");
     }
 }
 
 static void onUploadFinished(AsyncWebServerRequest *request) {
-    if (uploadDone) {
+    const UploadResult *result = (const UploadResult *)request->_tempObject;
+    if (result && result->status == 200) {
         request->send(200, "application/json", "{\"status\":\"ok\"}");
         shouldRestart = true;  // loop() restarts after this reply has gone
-    } else {
-        String body = String("{\"status\":\"error\",\"message\":\"") + (uploadError ? uploadError : "No file was received") + "\"}";
-        request->send(uploadError ? uploadStatus : 400, "application/json", body);
+        return;
     }
-    uploadDone = false;
-    uploadError = nullptr;
+    if (result) sendError(request, result->status, result->message);
+    else sendError(request, 400, "No file was received");
 }
 
 void initFirmwareUpdate(AsyncWebServer &server) {

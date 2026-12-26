@@ -63,7 +63,7 @@
   </div>
   <div class="inside">
     <h1 style="margin-top:0">What the clock does</h1>
-    <p>The Moon Clock is a ring of 198 LEDs. It shows the time with two coloured hands and draws the moon as a lit arc. The arc’s length follows the moon’s phase, and its position follows the side of the moon that is lit as seen from your location. Everything is set from a web page on your phone or computer.</p>
+    <p>The Moon Clock is a ring of 60 to 255 LEDs, depending on its size. It shows the time with two coloured hands and draws the moon as a lit arc. The arc’s length follows the moon’s phase, and its position follows the side of the moon that is lit as seen from your location. Everything is set from a web page on your phone or computer.</p>
     <h1>Inside</h1>
     <div class="toc"><i>01</i><b>Connecting to Wi-Fi</b><span>Join the setup network and add your home network</span></div>
     <div class="toc"><i>02</i><b>Finding the web page</b><span>Read the IP number from the ring</span></div>
@@ -85,6 +85,7 @@
         <li>If it has no network saved, or cannot join the saved one within about 20 seconds, it creates its own network called <b>MoonClock_Setup</b>. The first LED flashes amber.</li>
         <li>On your phone or computer, join <b>MoonClock_Setup</b>. Stay connected if your device warns that there is no internet.</li>
         <li>Open a browser and go to <b>http://192.168.4.1</b>.</li>
+        <li>If your ring does not have 198 LEDs, set <b>LED Count</b> on the <b>Clock</b> tab and save it first.</li>
         <li>Open the <b>Wi-Fi</b> tab, type your network name and password exactly, then tap <b>Save Wi-Fi &amp; Restart</b>. Use a 2.4 GHz network.</li>
         <li>Put your phone back on your home Wi-Fi.</li>
       </ol>
@@ -142,7 +143,7 @@
       </table>
       <p>The chime, glow, special dates, rain ripple, snow warning and pagan days do not play by themselves while manual time is on.</p>
       <h2>Ring and colours (Clock tab)</h2>
-      <p>Choose the colours for the hour hand, minute hand and moon. <b>LED Count</b> should stay at 198 for this ring.</p>
+      <p>Choose the colours for the hour hand, minute hand and moon. <b>LED Count</b> is the number of LEDs on your ring, from 60 to 255. A new clock is set to 198.</p>
       <h2>Brightness (Clock tab)</h2>
       <p><b>Day Brightness</b> and <b>Night Brightness</b> set the level for each part of the day. <b>Display Time (Test)</b> shows or hides the hands.</p>
       <h2>Moon (Sky tab)</h2>
@@ -243,15 +244,16 @@
         <li>Choose the file, enter the update password and tap <b>Install Update</b>.</li>
         <li>Keep the page open and the clock powered. The clock restarts by itself and the page then shows the new version.</li>
       </ol>
-      <p>If the upload is interrupted, the clock carries on with its old program; just try again. Five wrong passwords lock updates for a minute.</p>
+      <p>If the upload is interrupted, the clock carries on with its old program; just try again. Five wrong passwords lock updates and factory reset for a minute.</p>
       <p>A clock with a program older than version 0.22 needs one update by USB cable first, from the installer page. When it asks about <b>Erase device</b>, leave the box unticked to keep your settings.</p>
       <h1>Factory reset</h1>
-      <p>On the <b>Wi-Fi</b> tab, <b>Reset to Factory Defaults</b> erases your Wi-Fi details, the update password and every setting. The page asks you to confirm, then the clock restarts and creates the <b>MoonClock_Setup</b> network again, so you set it up as described in Connecting to Wi-Fi. It cannot be undone. The program version stays the same.</p>
+      <p>On the <b>Wi-Fi</b> tab, <b>Reset to Factory Defaults</b> erases your Wi-Fi details, the update password and every setting. Enter the update password first; if you have never set one, set it under <b>Firmware Update</b>. The page asks you to confirm, then the clock restarts and creates the <b>MoonClock_Setup</b> network again, so you set it up as described in Connecting to Wi-Fi. It cannot be undone. The program version stays the same.</p>
+      <p><b>Forgotten the update password?</b> Install by USB cable from the installer page with <b>Erase device</b> ticked. This erases everything too.</p>
     </div>
     <div>
       <h1>Power and safety</h1>
       <div class="box"><b>Use a separate 5 V supply</b>
-        <p>Use a 5 V supply rated at 4 A or more, wired to the strip with suitably thick wire, with its ground joined to the board’s ground. Do not join the supply’s 5 V to the board’s 5 V pin while USB is plugged in. If the board is still powering the strip, lower BRIGHTNESS in ClockParts.h to 64 or less.</p></div>
+        <p>Use a 5 V supply rated at 4 A or more (5.5 A or more for rings of over 198 LEDs), wired to the strip with suitably thick wire, with its ground joined to the board’s ground. Do not join the supply’s 5 V to the board’s 5 V pin while USB is plugged in. If the board is still powering the strip, lower BRIGHTNESS in ClockParts.h to 64 or less.</p></div>
       <h1>Troubleshooting</h1>
       <table>
         <tr><th style="width:36%">Problem</th><th>What to try</th></tr>
@@ -272,7 +274,7 @@
 </section>
 
 <script>
-  const VERSION = '0.24.2';   // the same as firmware/include/Version.h
+  const VERSION = '0.24.3';   // the same as firmware/include/Version.h
   document.querySelectorAll('.ver').forEach(e => e.textContent = VERSION);
   document.querySelectorAll('section:not(.cover)').forEach((s, i) => {
     s.insertAdjacentHTML('afterbegin', `<header><b>MOON CLOCK</b><span>User Booklet &nbsp;·&nbsp; v${VERSION}</span></header>`);

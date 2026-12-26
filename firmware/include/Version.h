@@ -4,7 +4,7 @@
 // The clock program's version. Change it here for each release: the web page
 // shows it, tools/make_release.py puts it on the installer page, and
 // tools/check_web.py checks it matches the number written in web/index.html.
-#define MOONCLOCK_VERSION "0.24.2"
+#define MOONCLOCK_VERSION "0.24.3"
 
 // 0 = the normal program.
 // 1 = the TEST UPDATE: the same clock, but with a different start-up sequence (a green

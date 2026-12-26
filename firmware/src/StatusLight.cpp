@@ -2,6 +2,7 @@
 #include "ClockParts.h"
 #include "Version.h"
 #include "WifiStatus.h"
+#include "TimeUtil.h"
 
 static WifiStatus wifiStatus;           // decides what the ring shows (WifiStatus.h)
 static RingView view = VIEW_WAITING;
@@ -60,14 +61,16 @@ static void showIpNumber() {
     for (int d = 0; d < 3; d++) width += 2 * max(digits[d], 1) - 1;
 
     FastLED.clear();
-    int pos = NUM_LEDS / 2 - width / 2;  // CHANGED: centred on the middle of the strip
+    // centred on the top of the ring. The widest number, 199, takes 45 LEDs
+    const int count = constrain(config.ledCount, MIN_LED_COUNT, NUM_LEDS);
+    int pos = count / 2 - width / 2;
     for (int d = 0; d < 3; d++) {
         if (digits[d] == 0) {
-            leds[pos++] = remapColorWW(20, 20, 20);
+            leds[ringIndex(pos++, count)] = remapColorWW(20, 20, 20);
         } else {
             // CHANGED: one unlit LED between each lit one
             for (int i = 0; i < digits[d]; i++) {
-                leds[pos] = colours[d];
+                leds[ringIndex(pos, count)] = colours[d];
                 pos += 2;
             }
             pos--;  // no padding after the last LED in a group

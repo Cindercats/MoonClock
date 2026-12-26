@@ -9,4 +9,8 @@
 void initFirmwareUpdate(AsyncWebServer &server);
 bool updatePasswordSet();
 
+// For other requests that need the update password, sent in the same header. If it is
+// wrong or not set, this sends the error reply and returns false.
+bool requireUpdatePassword(AsyncWebServerRequest *request);
+
 #endif

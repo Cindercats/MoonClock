@@ -13,11 +13,11 @@ const unsigned long PAGAN_TEST_MS = 15000;
 // and 50). The festivals play within the chime hours; a moon event plays from dusk to
 // dawn on the night nearest to it (see paganNow).
 void checkPagan(const ConfigSettings &config, unsigned long now) {
-    static int lastSlot = -1;
+    static long lastSlot = -1;
     struct tm t = {};
     if (showActive() || !(config.effectFlags & EFFECT_PAGAN) || config.useManualTime || !getLocalTime(&t, 10)) return;
     if (t.tm_min % 15 != 10) return;
-    int slot = t.tm_yday * 1440 + t.tm_hour * 60 + t.tm_min;
+    long slot = minuteStamp(t);
     if (slot == lastSlot) return;
 
     int kind = paganNow(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour * 60 + t.tm_min, config.tzOffsetMinutes,
@@ -64,7 +64,7 @@ static CRGB paganColour(int kind, int i, int count, float h, float t, unsigned l
             return rgb(0, 38, 12, k);
         }
         case PAGAN_IMBOLC: {  // candle flames in the first thaw
-            int spacing = count / 6;
+            int spacing = max(1, count / 6);
             int offset = i % spacing, k6 = i / spacing;
             int distance = abs(offset - spacing / 2);
             float flicker = 0.65f + 0.35f * sinf(t * 7 + k6 * 2.3f) * sinf(t * 3.1f + k6);
