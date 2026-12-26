@@ -1,0 +1,113 @@
+# Moon Clock: developer notes
+
+## Layout
+
+| Folder | What is in it |
+|---|---|
+| `firmware/lib/MoonLogic/` | Code with **no Arduino parts**: settings, moon and sun maths, time helpers, and `Engine` (which works out each LED's colour). It can be tested on a computer. |
+| `firmware/src/` | The clock itself: `main.cpp` (start-up and the main loop), `ClockRender.cpp` (works out the clock picture and fades), `Power.cpp` (operating hours and the on/off button), `Timezone.cpp`, `StatusLight.cpp` (start-up lights, Wi-Fi status, IP number), `Effects.cpp` (picks which effect to show and handles the test buttons), one `Effect<Name>.cpp` file for each effect (`EffectStars`, `EffectChime`, `EffectGlow`, `EffectFullMoon`, `EffectTimer`, `EffectShows` for dates, rain and the birthday, `EffectPagan` for the pagan days), `PaganDates.cpp` (collects solstice and equinox dates from the internet), `Network.cpp` (Wi-Fi and the web server), `Weather.cpp`. |
+| `firmware/include/` | Headers for `src`, `PrefsStore.h` (saves settings in flash) and `WebInterface.h`, which is **made automatically from `web/` - do not edit it**. |
+| `web/` | The control page: `index.html` (layout and text), `style.css` (look), `app.js` (what the buttons do). You can open `index.html` in a browser to see the layout. |
+| `tools/` | `gen_pagan_table.py` (works out the pagan dates, needs `pip install astronomy-engine`), `build_web.py` (turns `web/` into `WebInterface.h` before each build), `check_web.py` (checks the page against the settings table). |
+| `firmware/test/` | Tests that run on a computer. **Each test goes in its own folder** named `test_something`, with a `test_main.cpp` inside. A `.cpp` file sitting directly in `firmware/test` is added to *every* test and will break them. |
+
+## Running the tests
+
+`pio test -e native`
+
+This needs a C++ compiler on your computer (on Windows, MinGW). It does not need the board.
+Run the tests before every upload. They check the moon and sun maths, the brightness ramp,
+hand positions and the drawing of the ring.
+
+The tests of saving, loading and moving old settings (`test_settings`) were taken out for now:
+they crashed on Windows before running anything, and the cause was never found. They can be
+written again later.
+
+## Adding a setting
+
+1. Add the field to `ConfigSettings` in `Config.h`.
+2. Add **one line** to the table at the top of `Settings.cpp`: the name the web page uses, the
+   key it is saved under (15 characters at most), its type, limits and default.
+   For a tick box that switches an effect on and off, add an `EFFECT_` number in `EffectIds.h`
+   and a `KIND_FLAG` line instead.
+3. Add the control to `web/index.html`, and read and send it in `web/app.js`.
+4. Run `python tools/check_web.py`. It fails if the page uses a name the table does not have.
+
+Saving, loading, limits, defaults and the web page's data all follow from that one line.
+
+## Settings storage
+
+Each setting is saved under its own key, so adding a setting never disturbs the others.
+Earlier versions saved everything as one block under the key `config`. `LegacyConfig.h` describes
+that old layout so it can be read once; the settings are then saved under their own keys and the
+block is deleted. **Never edit `LegacyConfig.h`.**
+
+Once a clock has started on this version, going back to an older version will lose its
+settings, because the old code only looks for the block that has been removed.
+
+## Helpers worth knowing
+
+- `inWindow(value, from, to)` and `inHoursInclusive(hour, from, to)` for time ranges that may wrap midnight
+- `nearHand(i, count, hourLED, minuteLED)` to keep effects off the clock hands
+- `rampedBrightness(...)`, `civilTwilight(...)`, `calculateMoonPhase(...)`, `getLiveMoonAngle(...)` in `Astro.h`
+
+
+## Adding an effect
+
+1. Write `EffectName.cpp` with `#include "EffectParts.h"`.
+2. Declare its functions in `EffectParts.h`.
+3. Give it a place in `updateEffects` (`Effects.cpp`), and an `EFFECT_` number in `EffectIds.h` if it has a switch or test button.
+
+## The pagan days
+
+- `Pagan.cpp` (in `lib/MoonLogic`) says which day it is and when the next one is. The festivals on fixed
+  dates (Samhain 31 Oct, Imbolc 1 Feb, Beltane 1 May, Lughnasadh 1 Aug) are in the code. The solstices and
+  equinoxes, blood moons (total lunar eclipses), blue moons and supermoons come from `PaganTable.cpp`.
+- `PaganTable.cpp` is **made by `tools/gen_pagan_table.py`** and covers 2026 to 2045. Run the tool again
+  (`python tools/gen_pagan_table.py 2026 2065`) before 2045. The solstices and equinoxes still work after
+  the table ends, using a formula; the moon events do not.
+- `PaganDates.cpp` fetches the solstice and equinox times from the US Naval Observatory once a week. A fetched
+  time is only used if it is within a day of the built-in one. The web page shows "Dates: internet" or
+  "Dates: built-in" so you can see which was used.
+- A moon event belongs to one whole night, dusk to dawn, listed under the date of its evening. Before noon it is
+  the night just ending, from noon on the night to come: 05:00 on the 24th is the night of the 23rd, and 21:00 on
+  the 24th is the night of the 24th. Festivals go by the calendar date. `paganNow` decides what to show.
+- Full Moon Shimmer follows the same one-night rule (`isFullMoonNight` in `Astro.cpp`), for every full moon.
+- A supermoon here means a full moon within 361,400 km of the Earth.
+- Pictures are in `EffectPagan.cpp`, one `case` for each day.
+- Tests: `test_pagan` (the dates, the time zone handling and the internet reply checks).
+
+## Updating the clock without development tools
+
+Two ways, both made from the same build:
+
+- **USB installer page** (Windows, Mac, Chromebook, and Chrome on Android with an OTG cable). A web page with an Install button (ESP Web Tools) writes the whole firmware through the browser. Used for a first install and for rescue.
+- **Wi-Fi update.** The clock's own page (Wi-Fi tab, "Firmware Update") takes `MoonClock-update.bin`, checks the update password, writes it to the spare program slot and restarts. Settings are kept.
+
+How it works in the code:
+- `firmware/src/FirmwareUpdate.cpp`: `POST /firmware` (the file; password in the `X-Update-Password` header) and `POST /updatepw`. The password is saved in flash under the key `updPw` (a factory reset removes it). With no password set, updates are refused. Five wrong passwords lock it out for a minute.
+- `firmware/lib/MoonLogic/UpdateCheck.cpp` (tested by `test_update`): refuses files that are not an ESP32-C3 application image, so the full installer file and files for other chips are turned away before anything is written.
+- `partitions_ota.csv`: two 1.875 MB program slots. `tools/make_release.py` stops if the program no longer fits.
+- Nothing can brick the clock through the update: the new program is only used once the whole file has been received and checked. A program that is valid but misbehaves needs the USB installer to replace it.
+
+### Making a release
+
+1. Change the version in `firmware/include/Version.h` and the text "Version x.y.z" in `web/index.html` (`python tools/check_web.py` checks they agree).
+2. `pio run` (builds the program; the web page is rebuilt first).
+3. `python tools/make_release.py` writes the `docs/` folder: the installer page, `manifest.json`, `firmware/MoonClock-full.bin` and `firmware/MoonClock-update.bin`.
+4. Publish `docs/` (below). Tell people the page address. For a clock that is already running, they download `MoonClock-update.bin` from that page and use the clock's Firmware Update card.
+
+### Publishing with GitHub Pages (once)
+
+1. Make a GitHub repository (public; Pages on free accounts needs this) and push the project, including the `docs/` folder.
+2. In the repository: Settings, Pages, "Deploy from a branch", branch `main`, folder `/docs`.
+3. The page is at `https://YOUR-NAME.github.io/REPOSITORY-NAME/`. After each release, commit and push the new `docs/` folder.
+
+The firmware contains no passwords or Wi-Fi details (those are saved on each clock), but anyone with the link can download it.
+
+
+## The snow warning
+
+- `Weather.cpp` asks Open-Meteo for `precipitation_probability`, `snowfall` and `weather_code` for the next 3 hours. `highestSnowChance` (`lib/MoonLogic/Precip.cpp`, tested in `test_logic`) takes the highest chance among the hours forecast to have snow. 0 means a forecast with no snow, -1 means no forecast yet.
+- `checkRain` in `EffectShows.cpp` plays the snow show (`drawSnow`) instead of the rain ripple when snow is ticked and `snowChance() >= snowThreshold`. They share the repeat time and length (`rainEveryMinutes`, `rainSeconds`).
+- Test button: `/demo?effect=snow`.

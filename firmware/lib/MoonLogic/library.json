@@ -1,0 +1,8 @@
+{
+  "name": "MoonLogic",
+  "version": "1.0.0",
+  "description": "Settings, moon and sun maths and time helpers for the Moon Clock. No Arduino code, so it can be tested on a computer.",
+  "dependencies": [
+    { "name": "ArduinoJson", "version": "^6.21.3" }
+  ]
+}

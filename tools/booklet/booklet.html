@@ -1,0 +1,297 @@
+<!doctype html>
+<!--
+  The source of docs/Moon_Clock_Booklet.pdf. Edit this file, then open it in Chrome or Edge and
+  print it to PDF (A4 landscape, no headers and footers, background graphics on), or run:
+    chrome -headless -no-pdf-header-footer -print-to-pdf=<full path to the PDF> <full path to this file>
+  (each option starts with two dashes, which cannot be written inside this comment)
+  Each <section> is one page. The version is in the VERSION line of the script at the end.
+-->
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Moon Clock User Booklet</title>
+<style>
+  @page { size: 297mm 210mm; margin: 0; }
+  :root { --navy:#14213d; --gold:#b8902a; --cream:#f4f1e8; --rule:#ddd6c1; --ink:#2b3245; --dim:#777e90; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:9pt/1.31 Arial, Helvetica, sans-serif; color:var(--ink); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  section { width:297mm; height:210mm; position:relative; overflow:hidden; break-after:page; padding:19mm 14mm 14mm; }
+  section:last-of-type { break-after:auto; }
+  header { position:absolute; top:7mm; left:14mm; right:14mm; padding-bottom:2mm; border-bottom:.3mm solid var(--rule); display:flex; justify-content:space-between; font-size:8pt; color:var(--dim); }
+  header b { color:var(--navy); }
+  header::after, h1::after { content:""; position:absolute; left:0; bottom:-.4mm; width:18mm; height:.6mm; background:var(--gold); }
+  footer { position:absolute; bottom:6mm; left:0; right:0; text-align:center; font-size:8pt; color:var(--dim); }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:12mm; height:100%; position:relative; }
+  .cols::before { content:""; position:absolute; left:50%; top:0; bottom:0; width:.3mm; background:var(--rule); }
+  h1 { font-size:15pt; line-height:1.2; color:var(--navy); margin:3.4mm 0 1.8mm; padding-bottom:1.2mm; border-bottom:.3mm solid var(--rule); position:relative; }
+  h2 { font-size:10pt; color:var(--gold); margin:2.6mm 0 .8mm; }
+  .cols > div > :first-child { margin-top:0; }
+  p { margin:0 0 1.6mm; }
+  b { color:var(--navy); }
+  ol, ul { margin:0 0 2mm; padding:0; list-style:none; }
+  li { position:relative; padding-left:6mm; margin-bottom:1.2mm; }
+  ol { counter-reset:n; }
+  ol li::before { counter-increment:n; content:counter(n); position:absolute; left:0; color:var(--gold); font-weight:bold; }
+  ul li { padding-left:4mm; }
+  ul li::before { content:"•"; position:absolute; left:0; color:var(--gold); }
+  table { width:100%; border-collapse:collapse; font-size:8.2pt; line-height:1.3; margin:0 0 2mm; }
+  th { background:var(--navy); color:#fff; text-align:left; padding:1.2mm 2mm; }
+  td { padding:1.05mm 2mm; vertical-align:top; border-bottom:.2mm solid var(--rule); }
+  tr:nth-child(even) td { background:var(--cream); }
+  .box { background:var(--cream); border-left:1mm solid var(--gold); padding:2mm 3mm; font-size:8.4pt; margin-bottom:2mm; }
+  .box p { margin:.5mm 0 0; }
+  .cover { padding:10mm; display:grid; grid-template-columns:138mm 1fr; gap:14mm; }
+  .plate { background:var(--navy); border-radius:5mm; text-align:center; color:#fff; position:relative; }
+  .plate svg { width:94mm; margin-top:28mm; }
+  .plate .t { font-size:31pt; font-weight:bold; margin-top:5mm; line-height:1.2; }
+  .plate .s { color:#d9b84a; letter-spacing:.28em; font-size:11pt; margin-top:2mm; }
+  .plate .v { position:absolute; bottom:6mm; width:100%; font-size:8pt; color:#9aa3ba; }
+  .inside { padding:4mm 4mm 0 0; }
+  .toc { border-bottom:.2mm solid var(--rule); padding:2mm 0 1.8mm 11mm; position:relative; }
+  .toc i { position:absolute; left:0; font-style:normal; font-weight:bold; color:var(--gold); }
+  .toc span { display:block; font-size:8pt; color:var(--dim); }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="plate">
+    <svg id="ring" viewBox="-100 -100 200 200"></svg>
+    <div class="t">Moon Clock</div>
+    <div class="s">USER BOOKLET</div>
+    <div class="v">Program version <span class="ver"></span> &nbsp;·&nbsp; December 2026</div>
+  </div>
+  <div class="inside">
+    <h1 style="margin-top:0">What the clock does</h1>
+    <p>The Moon Clock is a ring of 198 LEDs. It shows the time with two coloured hands and draws the moon as a lit arc. The arc’s length follows the moon’s phase, and its position follows the side of the moon that is lit as seen from your location. Everything is set from a web page on your phone or computer.</p>
+    <h1>Inside</h1>
+    <div class="toc"><i>01</i><b>Connecting to Wi-Fi</b><span>Join the setup network and add your home network</span></div>
+    <div class="toc"><i>02</i><b>Finding the web page</b><span>Read the IP number from the ring</span></div>
+    <div class="toc"><i>03</i><b>Reading the clock</b><span>Hands, moon and time</span></div>
+    <div class="toc"><i>04</i><b>Using the web page</b><span>Every setting explained</span></div>
+    <div class="toc"><i>05</i><b>Effects</b><span>Stars, chime, glow, special dates, rain, snow and pagan days</span></div>
+    <div class="toc"><i>06</i><b>Timer</b><span>A countdown that drains the ring</span></div>
+    <div class="toc"><i>07</i><b>Updating the clock</b><span>Install a newer program over Wi-Fi</span></div>
+    <div class="toc"><i>08</i><b>Factory reset · Power and safety · Troubleshooting</b><span>Starting over and keeping it happy</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="cols">
+    <div>
+      <h1>Connecting to Wi-Fi</h1>
+      <ol>
+        <li>Power the clock. A white light runs round the ring as a start-up test.</li>
+        <li>If it has no network saved, or cannot join the saved one within about 20 seconds, it creates its own network called <b>MoonClock_Setup</b>. The first LED flashes amber.</li>
+        <li>On your phone or computer, join <b>MoonClock_Setup</b>. Stay connected if your device warns that there is no internet.</li>
+        <li>Open a browser and go to <b>http://192.168.4.1</b>.</li>
+        <li>Open the <b>Wi-Fi</b> tab, type your network name and password exactly, then tap <b>Save Wi-Fi &amp; Restart</b>. Use a 2.4 GHz network.</li>
+        <li>Put your phone back on your home Wi-Fi.</li>
+      </ol>
+      <p>The setup network has no password, so do this when you are nearby and finish promptly. If nobody is connected to it for 10 minutes and a network is already saved, the clock restarts and tries that network again.</p>
+      <p><b>Moving to a new network:</b> power the clock where the old network is out of reach, then follow the steps above.</p>
+      <h1>Finding the web page</h1>
+      <p>When the clock joins your network, it shows the last number of its IP address for 5 seconds, centred at the top of the ring.</p>
+      <table>
+        <tr><th style="width:50%">Colour</th><th>Digit</th></tr>
+        <tr><td>Red</td><td>Hundreds</td></tr>
+        <tr><td>Green</td><td>Tens</td></tr>
+        <tr><td>Blue</td><td>Units</td></tr>
+        <tr><td>Single dim white</td><td>A zero</td></tr>
+      </table>
+      <p>Count the LEDs of each colour. One unlit LED separates LEDs within a digit, and five separate the digits.</p>
+      <p>The first three numbers of the address come from your router, often 192.168.1 or 192.168.0. You can also find the full address in your router’s list of devices. For example, if the ring shows 1 red, 4 green and 7 blue, try <b>http://192.168.1.147</b>. Bookmark the page once it opens.</p>
+    </div>
+    <div>
+      <h1>Reading the clock</h1>
+      <ul>
+        <li><b>Hands:</b> each is three LEDs wide. By default the hour hand is red and the minute hand is green. When they meet, the hour hand widens to show either side of the minute hand.</li>
+        <li><b>Movement:</b> each minute the hands sweep smoothly to their new places.</li>
+        <li><b>Moon:</b> more lit LEDs means a fuller moon, with soft fades at each end. At full moon the whole ring is lit.</li>
+        <li><b>Time:</b> local time at the location you choose, set from the internet, with summer time handled automatically.</li>
+      </ul>
+      <h1>Using the web page</h1>
+      <p>The page is split into tabs, with the location shown at the top of all of them. Change what you need, then tap <b>Save All Settings</b>, which stays at the bottom of every tab. The Power, Timer, Test, Wi-Fi, Firmware Update and Factory Reset buttons work on their own and do not need it. The page remembers the last tab you used. Refresh the page to see the latest forecast and moon angle.</p>
+      <h2>The tabs</h2>
+      <table>
+        <tr><th style="width:22%">Tab</th><th>What is on it</th></tr>
+        <tr><td><b>Clock</b></td><td>Power and operating hours, manual time, ring colours and brightness</td></tr>
+        <tr><td><b>Sky</b></td><td>The moon, and day and night times</td></tr>
+        <tr><td><b>Effects</b></td><td>Night sky effects, hourly chime, special dates, rain ripple, snow warning and pagan days</td></tr>
+        <tr><td><b>Timer</b></td><td>The countdown timer</td></tr>
+        <tr><td><b>Wi-Fi</b></td><td>Your network details, firmware update and factory reset</td></tr>
+      </table>
+      <h2>Location</h2>
+      <p>The <b>Location</b> box at the top of every tab sets the local time zone, summer time, dawn and dusk, the direction of the moon’s lit side and the rain and snow forecast. Choose London or Glasgow, search for a town, or open <b>Coordinates</b> to type the latitude and longitude. Then tap <b>Save All Settings</b>. The town search needs your phone or computer to have internet access.</p>
+      <p>Within a few seconds of saving, the clock looks up the local time zone online. It checks again every 15 minutes, so changes to summer time are followed automatically, and it remembers the last time zone if the internet is unavailable. The page shows the local time there. To take the clock abroad, set the new location, save, and connect it to the local Wi-Fi.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="cols">
+    <div>
+      <h2>Power (Clock tab)</h2>
+      <p>The <b>Turn Off</b> / <b>Turn On</b> button makes the ring dark, but the clock stays connected to Wi-Fi, so the web page still works. Any running timer is cancelled, and when switched on again the ring fades in. After a power cut the clock starts on, unless it is outside its operating hours.</p>
+      <p>Tick <b>Use Operating Hours</b> and set <b>Switch On At</b> and <b>Switch Off At</b> to have the clock switch itself on and off every day (07:00 and 23:00 unless you change them). Hours that run past midnight work too. The button overrides the hours until the next switch time.</p>
+      <h2>Time and testing (Clock tab)</h2>
+      <table>
+        <tr><th style="width:40%">Setting</th><th>What it does</th></tr>
+        <tr><td>Manual Hour and Minute</td><td>A time to display for testing</td></tr>
+        <tr><td>Use Manual Time</td><td>Shows the manual time instead of the real time</td></tr>
+      </table>
+      <p>The chime, glow, special dates, rain ripple, snow warning and pagan days do not play by themselves while manual time is on.</p>
+      <h2>Ring and colours (Clock tab)</h2>
+      <p>Choose the colours for the hour hand, minute hand and moon. <b>LED Count</b> should stay at 198 for this ring.</p>
+      <h2>Brightness (Clock tab)</h2>
+      <p><b>Day Brightness</b> and <b>Night Brightness</b> set the level for each part of the day. <b>Display Time (Test)</b> shows or hides the hands.</p>
+      <h2>Moon (Sky tab)</h2>
+      <table>
+        <tr><th style="width:40%">Setting</th><th>What it does</th></tr>
+        <tr><td>Use Manual Arc Angle</td><td>Fixes the arc instead of following the live moon</td></tr>
+        <tr><td>Arc Center Angle</td><td>0 is the top of the clock, 90 is 3 o’clock</td></tr>
+        <tr><td>Use Manual Phase</td><td>Shows the phase you enter instead of today’s</td></tr>
+        <tr><td>Manual Phase</td><td>0 is new moon, 0.5 is full moon</td></tr>
+      </table>
+      <h2>Day and night (Sky tab)</h2>
+      <p>The clock switches brightness at civil dawn and dusk for the location at the top of the page. The change is gradual, taking 10 minutes around dawn and around dusk, rather than jumping.</p>
+      <p>Tick <b>Use Manual Times</b> to choose your own <b>Day Starts</b> and <b>Night Starts</b>. The page shows the times in use today.</p>
+    </div>
+    <div>
+      <h1>Effects</h1>
+      <p>Each effect has a tick box. Tick the ones you want and save. Only Twinkling Stars is ticked on a new clock. The <b>Test</b> buttons show an effect straight away, ticked or not. They need the clock to be switched on and on your home Wi-Fi.</p>
+      <table>
+        <tr><th style="width:25%">Effect</th><th style="width:38%">What you see</th><th>When it happens</th></tr>
+        <tr><td><b>Twinkling stars</b></td><td>Faint blue-white sparkles on the dark part of the ring</td><td>At night</td></tr>
+        <tr><td><b>Shooting stars</b></td><td>A bright streak with a fading tail</td><td>At night, every 2 to 8 minutes; every 20 to 90 seconds near a meteor shower</td></tr>
+        <tr><td><b>Full moon shimmer</b></td><td>A rippling golden moon</td><td>The night nearest to the full moon, dusk to dawn</td></tr>
+        <tr><td><b>Sunrise and sunset glow</b></td><td>Warm light rising from the bottom of the ring</td><td>10 minutes around the start of day and of night</td></tr>
+        <tr><td><b>Hourly chime</b></td><td>A golden comet, then one pulse per hour on a 12-hour count</td><td>On the hour, within the chime hours</td></tr>
+        <tr><td><b>Special dates</b></td><td>Rotating blocks of colour, or New Year fireworks</td><td>Christmas, New Year and your own dates</td></tr>
+        <tr><td><b>Rain ripple</b></td><td>Blue waves running down from the top</td><td>When rain is likely</td></tr>
+        <tr><td><b>Snow warning</b></td><td>White flakes drifting down both sides</td><td>When snow is likely</td></tr>
+        <tr><td><b>Pagan days</b></td><td>A different gentle picture for each day</td><td>Festivals, blood moons, blue moons and supermoons</td></tr>
+      </table>
+      <p>Stars are hidden when the whole ring is lit. Setting Night Brightness to zero turns both kinds of star off, and stops the other effects playing by themselves at night, apart from the New Year countdown.</p>
+      <h2>Chime hours</h2>
+      <p><b>First Chime Hour</b> and <b>Last Chime Hour</b> (8 and 22 unless you change them) are shared. As well as the chime, they limit when special dates, the rain ripple, the snow warning and the pagan festivals can play. The effects can play throughout the last hour, so 22 means up to 22:59. The New Year countdown ignores these hours.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="cols">
+    <div>
+      <h2>Special dates</h2>
+      <p><b>Christmas</b> is built in. It shows rotating red and green on all three days, <b>24, 25 and 26 December</b>.</p>
+      <p><b>Your own dates:</b> you can add six, each with a colour. Pick the day and month in the date box; the year shown there is ignored. Then choose how often it is celebrated:</p>
+      <ul>
+        <li>Leave <b>Every year</b> ticked to celebrate it every year.</li>
+        <li>Untick it and type the last two digits of a year to celebrate it in that year only. For example, 27 means 2027.</li>
+      </ul>
+      <p>These all play for 20 seconds at 5, 20, 35 and 50 minutes past the hour, within the chime hours. Your own date takes priority over Christmas.</p>
+      <p><b>New Year:</b> at 23:59:50 on 31 December there is a 10-second countdown, then a minute of fireworks.</p>
+      <p>Special Dates must be ticked for all of these, including Christmas and New Year, and the clock switched on and connected.</p>
+      <h2>Rain ripple and snow warning</h2>
+      <p>The clock checks the Open-Meteo forecast for your location every 15 minutes and looks 3 hours ahead. Both effects play within the chime hours, and each has its own tick box. When the snow warning is due it plays instead of the rain ripple.</p>
+      <table>
+        <tr><th style="width:42%">Setting</th><th>Range</th><th>Default</th></tr>
+        <tr><td>Play at rain chance</td><td>0 to 100%</td><td>50%</td></tr>
+        <tr><td>Play at snow chance</td><td>1 to 100%</td><td>30%</td></tr>
+        <tr><td>Repeat every (rain and snow)</td><td>1 to 60 minutes</td><td>10 minutes</td></tr>
+        <tr><td>Lasts (rain and snow)</td><td>3 to 30 seconds</td><td>8 seconds</td></tr>
+      </table>
+      <p>The snow chance counts only the hours that are forecast to have snow. The page shows the current chance of each. Save before testing so the test uses your new duration.</p>
+    </div>
+    <div>
+      <h2>Pagan days</h2>
+      <p>One tick box covers all of these. To see any of them now, choose it under <b>Preview</b> and tap <b>Test</b>. The page also shows which one is next.</p>
+      <table>
+        <tr><th style="width:23%">Day</th><th style="width:35%">When</th><th>What you see</th></tr>
+        <tr><td><b>Imbolc</b></td><td>1 February</td><td>Candle flames on cold blue</td></tr>
+        <tr><td><b>Ostara</b></td><td>Spring equinox</td><td>Blossom pastels</td></tr>
+        <tr><td><b>Beltane</b></td><td>1 May</td><td>A bonfire with green sparks</td></tr>
+        <tr><td><b>Litha</b></td><td>Summer solstice</td><td>Golden sun, brightest at the top</td></tr>
+        <tr><td><b>Lughnasadh</b></td><td>1 August</td><td>Waves of ripe wheat</td></tr>
+        <tr><td><b>Mabon</b></td><td>Autumn equinox</td><td>Amber above, violet dusk below</td></tr>
+        <tr><td><b>Samhain</b></td><td>31 October</td><td>Embers and purple dusk</td></tr>
+        <tr><td><b>Yule</b></td><td>Winter solstice</td><td>Golden light climbing through dark green</td></tr>
+        <tr><td><b>Blood moon</b></td><td>Total lunar eclipse</td><td>A shadow crossing a deep red moon</td></tr>
+        <tr><td><b>Blue moon</b></td><td>Second full moon in a month</td><td>A shimmering silver-blue moon</td></tr>
+        <tr><td><b>Supermoon</b></td><td>Full moon when closest to the Earth</td><td>A bright moon swelling from the top</td></tr>
+      </table>
+      <p>They play for 25 seconds at 10, 25, 40 and 55 minutes past the hour, leaving the hands visible. The eight festivals play within the chime hours. </p>
+      <p>The three <b>moon events</b> play for one whole night, from dusk to dawn, whatever the chime hours. The clock uses the night nearest to the exact moment. An event at 5 am on the 24th plays from dusk on the 23rd until dawn on the 24th. One at 9 pm on the 24th plays from dusk that day until dawn on the 25th. If it happens in daylight, before noon counts as the night before and after noon as the night to come.</p>
+      <p>If two are due at the same time, a blood moon comes first, then a blue moon, then a festival, then a supermoon.</p>
+      <p>Solstice and equinox dates follow your local time zone, so they can fall a day earlier or later than in another country. They are checked online, and the page shows <b>Dates: internet</b> or <b>Dates: built-in</b>. The effect works either way. Moon events are built in up to the end of 2045.</p>
+      <p>A blood moon plays even if that eclipse cannot be seen from where you are.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="cols">
+    <div>
+      <h1>Timer</h1>
+      <p>On the <b>Timer</b> tab, enter 1 to 180 minutes and tap <b>Start</b>. The ring empties clockwise from the top: green, then amber below half, then red for the last fifth. It flashes red for 10 seconds at the end. There is no sound.</p>
+      <p><b>Cancel</b> stops it. <b>Test</b> runs a 12-second version. The clock and other effects pause while the timer runs, and a restart or power cut clears it.</p>
+      <h1>Updating the clock</h1>
+      <p>You can install a newer program over Wi-Fi, and your settings are kept. Everything is under <b>Firmware Update</b> on the <b>Wi-Fi</b> tab, which also shows the version you have now.</p>
+      <p><b>The first time,</b> open <b>Set the update password</b>, enter a password twice and tap <b>Save Password</b>. Use 6 to 32 letters, numbers or symbols, with no spaces. Updates cannot be installed until this is done.</p>
+      <ol>
+        <li>Download <b>MoonClock-update.bin</b> from the Moon Clock installer page.</li>
+        <li>Choose the file, enter the update password and tap <b>Install Update</b>.</li>
+        <li>Keep the page open and the clock powered. The clock restarts by itself and the page then shows the new version.</li>
+      </ol>
+      <p>If the upload is interrupted, the clock carries on with its old program; just try again. Five wrong passwords lock updates for a minute.</p>
+      <p>A clock with a program older than version 0.22 needs one update by USB cable first. Make a note of your settings before a USB install, in case they are erased.</p>
+      <h1>Factory reset</h1>
+      <p>On the <b>Wi-Fi</b> tab, <b>Reset to Factory Defaults</b> erases your Wi-Fi details, the update password and every setting. The page asks you to confirm, then the clock restarts and creates the <b>MoonClock_Setup</b> network again, so you set it up as described in Connecting to Wi-Fi. It cannot be undone. The program version stays the same.</p>
+    </div>
+    <div>
+      <h1>Power and safety</h1>
+      <div class="box"><b>Use a separate 5 V supply</b>
+        <p>Use a 5 V supply rated at 4 A or more, wired to the strip with suitably thick wire, with its ground joined to the board’s ground. Do not join the supply’s 5 V to the board’s 5 V pin while USB is plugged in. If the board is still powering the strip, lower BRIGHTNESS in ClockParts.h to 64 or less.</p></div>
+      <h1>Troubleshooting</h1>
+      <table>
+        <tr><th style="width:36%">Problem</th><th>What to try</th></tr>
+        <tr><td>First LED flashes amber</td><td>The clock is in setup mode, or your network has disappeared. Check the router; if MoonClock_Setup is showing, follow the Wi-Fi steps</td></tr>
+        <tr><td>First LED flashes green, or the hands or an effect have frozen</td><td>The clock has lost its Wi-Fi. The ring stops updating until it reconnects, then shows the IP number again. Check the router, or restart the clock</td></tr>
+        <tr><td>The ring is dark</td><td>The clock may be switched off or outside its operating hours; check the Power section and tap Turn On</td></tr>
+        <tr><td>Web page will not open</td><td>Check you are on the same network and recheck the address; restart the clock to see the number again</td></tr>
+        <tr><td>Time is an hour out, or for the wrong place</td><td>Check the Location at the top of the page and save; the clock needs internet to look up the time zone</td></tr>
+        <tr><td>Moon is wrong</td><td>Turn off the manual settings and check the internet connection</td></tr>
+        <tr><td>An effect never appears</td><td>Check it is ticked and saved, manual time is off, and the time is right for it, including the chime hours</td></tr>
+        <tr><td>Red and green blocks after Christmas Day</td><td>This is normal up to the end of 26 December</td></tr>
+        <tr><td>An update is refused</td><td>Read the message under the button. Check the password, and that the file is MoonClock-update.bin, not MoonClock-full.bin</td></tr>
+        <tr><td>Cannot reach the clock after changing Wi-Fi</td><td>Wait for MoonClock_Setup to appear and repeat the Wi-Fi steps</td></tr>
+        <tr><td>Flickering, odd colours or restarts</td><td>Check the power supply, shared ground and data connection</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+  const VERSION = '0.24.1';   // the same as firmware/include/Version.h
+  document.querySelectorAll('.ver').forEach(e => e.textContent = VERSION);
+  document.querySelectorAll('section:not(.cover)').forEach((s, i) => {
+    s.insertAdjacentHTML('afterbegin', `<header><b>MOON CLOCK</b><span>User Booklet &nbsp;·&nbsp; v${VERSION}</span></header>`);
+    s.insertAdjacentHTML('beforeend', `<footer>${i + 2}</footer>`);
+  });
+  // Keep these names on one line
+  document.querySelectorAll('p, li, td, .toc').forEach(e => e.innerHTML = e.innerHTML.replace(/Wi-Fi|MoonClock-\w+\.bin/g, '<span style="display:inline; white-space:nowrap; font-size:inherit; color:inherit">$&</span>'));
+  // The cover picture: ten past ten, with a waxing moon on the right
+  const N = 198, ring = document.getElementById('ring');
+  const near = (a, b) => Math.min(Math.abs(a - b), N - Math.abs(a - b));
+  let dots = '';
+  for (let i = 0; i < N; i++) {
+    const a = i / N * 2 * Math.PI, moon = Math.max(0, Math.min(1, (50 - near(i, 53)) / 30));
+    let r = 0.95 + 0.95 * moon, c = `rgb(${64 + 190 * moon},${76 + 156 * moon},${122 + 66 * moon})`;
+    if (near(i, 168) <= 1) { r = 2.2; c = '#ff5a5f'; }
+    if (near(i, 33) <= 1) { r = 2.2; c = '#3ddc84'; }
+    dots += `<circle cx="${95 * Math.sin(a)}" cy="${-95 * Math.cos(a)}" r="${r}" fill="${c}"/>`;
+  }
+  ring.innerHTML = dots;
+</script>
+</body>
+</html>
