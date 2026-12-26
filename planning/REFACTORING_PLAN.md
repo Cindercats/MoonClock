@@ -4,7 +4,7 @@ Reviewed on 26 December 2026 at version 0.24.2: the firmware, web page, tools an
 findings come from reading the code, plus compiler warnings and a few calculations. None has been reproduced on a clock.
 
 **Progress:** all seven steps are done. In step 1, S1, S4, S5, S6 and the factory reset part of S3 are fixed. They were checked on a computer
-with stand-ins for the hardware, comparing the old and new code. Version 0.24.5 (steps 1 to 4) has been installed on a clock and appears to work correctly. Steps 5 (0.24.6), 6 (0.24.7) and 7 (0.24.8) have not been on a clock yet.
+with stand-ins for the hardware, comparing the old and new code. Version 0.24.8, which has all seven steps, has been installed on a clock and appears to work correctly.
 
 ## Overall
 
