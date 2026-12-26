@@ -2,6 +2,8 @@
 #include <stdio.h>
 #include "Astro.h"
 #include "TimeUtil.h"
+#include "Ring.h"
+#include "Schedule.h"
 #include "Engine.h"
 #include "Settings.h"
 #include "Precip.h"
@@ -209,6 +211,34 @@ void test_moonPhase_knownDates() {
     TEST_ASSERT_FLOAT_WITHIN(0.03, 0.5, calculateMoonPhase(1798075680));  // full moon 24 Dec 2026
     float quarter = calculateMoonPhase(1797508800);                       // 17 Dec 2026, first quarter
     TEST_ASSERT_TRUE(quarter > 0.22f && quarter < 0.30f);
+}
+
+void test_newMoonTime_agreesWithAlmanac() {
+    // new moons worked out by other software (astronomy-engine)
+    const int moons[][5] = { {2026,1,18,19,52}, {2026,8,12,17,37}, {2026,12,9,0,52}, {2027,8,2,10,5},
+                             {2027,12,27,20,12}, {2035,8,3,17,12}, {2045,12,8,11,41} };
+    for (auto &m : moons) {
+        long long expected = utc(m[0], m[1], m[2], m[3], m[4]), best = 1LL << 40;
+        for (long n = 300; n < 600; n++) {
+            long long diff = llabs((long long)newMoonTime(n) - expected);
+            if (diff < best) best = diff;
+        }
+        TEST_ASSERT_TRUE(best <= 5 * 60);
+    }
+}
+
+void test_moonPhase_matchesTheRealMoons() {
+    // 1980 to 2060. The month is not divided evenly: a full moon can be a day off the middle
+    for (long n = -247; n < 750; n++) {
+        time_t start = newMoonTime(n), full = fullMoonTime(n), end = newMoonTime(n + 1);
+        TEST_ASSERT_TRUE(start < full && full < end);
+        TEST_ASSERT_FLOAT_WITHIN(0.0001, 0.0, calculateMoonPhase(start));
+        TEST_ASSERT_FLOAT_WITHIN(0.0001, 0.25, calculateMoonPhase(start + (full - start) / 2));
+        TEST_ASSERT_FLOAT_WITHIN(0.0001, 0.5, calculateMoonPhase(full - 1));
+        TEST_ASSERT_FLOAT_WITHIN(0.0001, 0.5, calculateMoonPhase(full));
+        TEST_ASSERT_FLOAT_WITHIN(0.0001, 0.75, calculateMoonPhase(full + (end - full) / 2));
+        TEST_ASSERT_TRUE(calculateMoonPhase(end - 60) > 0.999f);
+    }
 }
 
 void test_moonPhase_alwaysBetweenZeroAndOne() {
@@ -461,6 +491,72 @@ void test_brightness_followsTheSettings() {
     TEST_ASSERT_TRUE(dawn > 0.2f && dawn < 0.9f);
 }
 
+void test_ringLength_scalesWithTheRing() {
+    for (int length = 1; length < 80; length++) TEST_ASSERT_EQUAL_INT(length, ringLength(length, DESIGN_LEDS));
+    TEST_ASSERT_EQUAL_FLOAT(1.0f, ringScale(DESIGN_LEDS));
+    TEST_ASSERT_EQUAL_INT(11, ringLength(35, 60));   // the moon's soft ends
+    TEST_ASSERT_EQUAL_INT(45, ringLength(35, 255));
+    TEST_ASSERT_EQUAL_INT(1, ringLength(1, 60));     // never disappears
+}
+
+void test_ringSize_staysWithinTheArrays() {
+    ConfigSettings c;
+    c.ledCount = 0;    TEST_ASSERT_EQUAL_INT(MIN_LED_COUNT, ringSize(c));
+    c.ledCount = 9999; TEST_ASSERT_EQUAL_INT(NUM_LEDS, ringSize(c));
+    c.ledCount = 120;  TEST_ASSERT_EQUAL_INT(120, ringSize(c));
+}
+
+void test_moon_softEndsSuitTheRing() {
+    // a half moon must reach full strength in its middle on every ring
+    ConfigSettings c = drawingConfig();
+    static RGBColor buffer[NUM_LEDS];
+    for (int count = MIN_LED_COUNT; count <= NUM_LEDS; count++) {
+        generateLEDStripBuffer(12, 0, 0.25f, buffer, count, c);
+        int brightest = 0;
+        for (int i = 0; i < count; i++) if (buffer[i].b > brightest) brightest = buffer[i].b;
+        RGBColor moon = hexToRgb(c.colorMoon);
+        TEST_ASSERT_INT_WITHIN(1, moon.b / 2, brightest);
+    }
+}
+
+static Moment momentAt(int hour, int minute) {
+    Moment m;
+    m.known = true;
+    m.brightness = 0.5f;
+    m.local.tm_year = 126;
+    m.local.tm_yday = 100;
+    m.local.tm_hour = hour;
+    m.local.tm_min = minute;
+    return m;
+}
+
+void test_mayPlay_whatStopsAnEffect() {
+    Moment m = momentAt(12, 0);
+    TEST_ASSERT_TRUE(mayPlay(m, 8, 22));
+    TEST_ASSERT_TRUE(mayPlay(m, 12, 12));
+    TEST_ASSERT_FALSE(mayPlay(m, 13, 22));   // outside the hours
+    TEST_ASSERT_FALSE(mayPlay(m, 20, 7));    // hours that run past midnight
+    TEST_ASSERT_TRUE(mayPlay(momentAt(2, 0), 20, 7));
+    m.brightness = 0;    TEST_ASSERT_FALSE(mayPlay(m, 8, 22));
+    m = momentAt(12, 0); m.manual = true;  TEST_ASSERT_FALSE(mayPlay(m, 8, 22));
+    m = momentAt(12, 0); m.known = false;  TEST_ASSERT_FALSE(mayPlay(m, 8, 22));
+}
+
+void test_schedule_playsOnceAMinute() {
+    Schedule s;
+    Moment m = momentAt(12, 5);
+    TEST_ASSERT_FALSE(s.due(m, false, 8, 22));   // not one of its minutes
+    TEST_ASSERT_TRUE(s.due(m, true, 8, 22));
+    TEST_ASSERT_TRUE(s.due(m, true, 8, 22));     // still due until it has played
+    s.played(m);
+    TEST_ASSERT_FALSE(s.due(m, true, 8, 22));
+    m.local.tm_sec = 40;
+    TEST_ASSERT_FALSE(s.due(m, true, 8, 22));
+    TEST_ASSERT_TRUE(s.due(momentAt(12, 20), true, 8, 22));
+    m.local.tm_yday++;                           // the same time tomorrow
+    TEST_ASSERT_TRUE(s.due(m, true, 8, 22));
+}
+
 int main(int, char **) {
     setvbuf(stdout, nullptr, _IONBF, 0);  // show every line straight away, even if a test aborts
     UNITY_BEGIN();
@@ -473,6 +569,8 @@ int main(int, char **) {
     RUN_TEST(test_utcTimeOf_breaksATimeIntoParts);
     RUN_TEST(test_makeTimezone);
     RUN_TEST(test_moonPhase_knownDates);
+    RUN_TEST(test_newMoonTime_agreesWithAlmanac);
+    RUN_TEST(test_moonPhase_matchesTheRealMoons);
     RUN_TEST(test_moonPhase_alwaysBetweenZeroAndOne);
     RUN_TEST(test_liveMoonAngle_london_17Dec2026);
     RUN_TEST(test_liveMoonAngle_inRange);
@@ -508,5 +606,10 @@ int main(int, char **) {
     RUN_TEST(test_snow_chanceFromTheHoursWithSnow);
     RUN_TEST(test_hands_hiddenWhenTheClockIsOff);
     RUN_TEST(test_brightness_followsTheSettings);
+    RUN_TEST(test_ringLength_scalesWithTheRing);
+    RUN_TEST(test_ringSize_staysWithinTheArrays);
+    RUN_TEST(test_moon_softEndsSuitTheRing);
+    RUN_TEST(test_mayPlay_whatStopsAnEffect);
+    RUN_TEST(test_schedule_playsOnceAMinute);
     return UNITY_END();
 }

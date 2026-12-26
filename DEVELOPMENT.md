@@ -5,10 +5,10 @@
 | Folder | What is in it |
 |---|---|
 | `firmware/lib/MoonLogic/` | Code with **no Arduino parts**: settings, moon and sun maths, time helpers, and `Engine` (which works out each LED's colour). It can be tested on a computer. |
-| `firmware/src/` | The clock itself: `main.cpp` (start-up and the main loop), `ClockRender.cpp` (works out the clock picture and fades), `Power.cpp` (operating hours and the on/off button), `Timezone.cpp`, `StatusLight.cpp` (start-up lights, Wi-Fi status, IP number), `Effects.cpp` (picks which effect to show and handles the test buttons), one `Effect<Name>.cpp` file for each effect (`EffectStars`, `EffectChime`, `EffectGlow`, `EffectFullMoon`, `EffectTimer`, `EffectShows` for dates, rain and the birthday, `EffectPagan` for the pagan days), `PaganDates.cpp` (collects solstice and equinox dates from the internet), `Network.cpp` (Wi-Fi and the web server), `Weather.cpp`. |
+| `firmware/src/` | The clock itself: `main.cpp` (start-up and the main loop), `ClockRender.cpp` (works out the clock picture and fades), `Power.cpp` (operating hours and the on/off button), `Timezone.cpp`, `StatusLight.cpp` (start-up lights, Wi-Fi status, IP number), `Effects.cpp` (the list of effects in order of importance, and which one is shown), `EffectFrame.cpp` (what every effect needs to know, worked out once a frame), one `Effect<Name>.cpp` file for each effect (`EffectTimer`, `EffectNewYear`, `EffectBirthday`, `EffectChime`, `EffectFullMoon`, `EffectGlow`, `EffectPagan` for the pagan days) or closely related pair (`EffectDates` for your own dates and Christmas, `EffectRain` for rain and snow, `EffectStars` for stars and shooting stars), `PaganDates.cpp` (collects solstice and equinox dates from the internet), `Network.cpp` (Wi-Fi and the web server), `Weather.cpp`. |
 | `firmware/include/` | Headers for `src`, `PrefsStore.h` (saves settings in flash) and `WebInterface.h`, which is **made automatically from `web/` - do not edit it**. |
 | `web/` | The control page: `index.html` (layout and text), `style.css` (look), `app.js` (what the buttons do). You can open `index.html` in a browser to see the layout. |
-| `tools/` | `gen_pagan_table.py` (works out the pagan dates, needs `pip install astronomy-engine`), `build_web.py` (turns `web/` into `WebInterface.h` before each build), `check_web.py` (checks the page against the settings table), `pio_hide_paths.py` (keeps this computer's folder names out of the program), `make_release.py` (makes the installer files, see below), `booklet/` (the source of the user booklet). |
+| `tools/` | `gen_pagan_table.py` (works out the pagan dates, needs `pip install astronomy-engine`), `build_web.py` (turns `web/` into `WebInterface.h` before each build), `check_web.py` (checks the page against the settings table and the list of effects), `pio_hide_paths.py` (keeps this computer's folder names out of the program), `make_release.py` (makes the installer files, see below), `booklet/` (the source of the user booklet). |
 | `docs/` | What people download: the installer page, the firmware files and the user booklet. |
 | `planning/` | `REFACTORING_PLAN.md` is current. The other documents describe the first version and are kept as history. |
 | `firmware/test/` | Tests that run on a computer. **Each test goes in its own folder** named `test_something`, with a `test_main.cpp` inside. A `.cpp` file sitting directly in `firmware/test` is added to *every* test and will break them. |
@@ -25,11 +25,26 @@ Run the tests before every upload:
 | `test_logic` | Moon and sun maths, the brightness ramp, time helpers, hand positions, drawing the ring, Wi-Fi status and the snow chance |
 | `test_engine` | The whole picture for a given time and moon |
 | `test_settings` | Saving, loading, limits, and moving settings from old versions |
+| `test_inbox` | Settings and requests passing from the web server to the main loop |
 | `test_pagan` | The pagan dates, time zones and moon nights |
 | `test_update` | Which update files are accepted, and the password lock |
 
 GitHub also runs the tests, `check_web.py` and the firmware build after every push
 (`.github/workflows/checks.yml`). The results are on the repository's Actions tab.
+
+## Two things at once: the web server and the main loop
+
+The web server and the weather lookup run at the same time as the main loop. They must not touch the clock's variables.
+Everything passes through one `Inbox` (`lib/MoonLogic/Inbox.h`, made in `main.cpp`, included with `ClockInbox.h`):
+
+- **Reading settings** outside the main loop: `inbox.settings()` gives a complete copy, including the newest save.
+- **Changing settings:** `inbox.changeSettings(...)`. Only `collectInbox` in `main.cpp` changes `config`, between frames.
+  It also saves the settings to flash and redraws.
+- **Asking for something:** `inbox.ask(ASK_TIMER, seconds)`, and the same for power, tests, restart and reset. To add a
+  request, add it to the `Request` list and handle it in `collectInbox`.
+- **Telling the web page something:** add it to `ClockStatus`, which the main loop publishes.
+
+The main loop's own code (drawing, effects, power) can read `config` directly.
 
 ## Adding a setting
 
@@ -38,8 +53,10 @@ GitHub also runs the tests, `check_web.py` and the firmware build after every pu
    key it is saved under (15 characters at most), its type, limits and default.
    For a tick box that switches an effect on and off, add an `EFFECT_` number in `EffectIds.h`
    and a `KIND_FLAG` line instead.
-3. Add the control to `web/index.html`, and read and send it in `web/app.js`.
-4. Run `python tools/check_web.py`. It fails if the page uses a name the table does not have.
+3. Add the control to `web/index.html`, with the setting's name as its `id`, and add the name to `SETTINGS` in
+   `web/app.js`. The type of control decides how the value is shown and read: a tick box, a `time` box (kept as minutes
+   after midnight), a colour, or a number. A number that may have decimals needs a `step`, such as `step="0.01"`.
+4. Run `python tools/check_web.py`. It fails if the table, the list and the controls do not match.
 
 Saving, loading, limits, defaults and the web page's data all follow from that one line.
 
@@ -56,10 +73,19 @@ settings, because the old code only looks for the block that has been removed.
 ## Helpers worth knowing
 
 - `inWindow(value, from, to)` and `inHoursInclusive(hour, from, to)` for time ranges that may wrap midnight
-- `nearHand(i, count, hourLED, minuteLED)` to keep effects off the clock hands
-- `ringIndex(position, count)` for any LED position worked out by adding or subtracting, so it cannot leave the array
-- `minuteStamp(time)` to remember when something last played (it includes the date)
-- `rampedBrightness(...)`, `civilTwilight(...)`, `calculateMoonPhase(...)`, `getLiveMoonAngle(...)` in `Astro.h`
+- `Ring.h`: `ringIndex(position, count)` for any LED position worked out by adding or subtracting, so it cannot leave the
+  ring, and `ringLength(length, count)` for lengths. Choose lengths for a ring of 198 LEDs; this gives the same share of
+  any other ring.
+- `Schedule.h`: `schedule.due(...)` says whether an effect may play by itself now. It covers manual time, the hours, the
+  brightness, and having already played this minute.
+- `rampedBrightness(...)`, `civilTwilight(...)`, `newMoonTime(...)`, `fullMoonTime(...)`, `calculateMoonPhase(...)`,
+  `getLiveMoonAngle(...)` in `Astro.h`. The phase runs evenly between the real new and full moons.
+
+## Changing the picture
+
+Nothing in the main loop should wait, so do not use `delay` there. `startClockChange` (`ClockRender.cpp`) begins a change
+to the current time, and `updateClockChange` takes one small step each time round the loop: a sweep of the hands when a
+minute passes, or a single fade. `clockFrame` always holds the clock as it is at that moment, and the effects are drawn on top.
 
 
 ## When Wi-Fi drops out
@@ -71,9 +97,32 @@ no Wi-Fi still has to wait, because it has no way to know the time.
 
 ## Adding an effect
 
-1. Write `EffectName.cpp` with `#include "EffectParts.h"`.
-2. Declare its functions in `EffectParts.h`.
-3. Give it a place in `updateEffects` (`Effects.cpp`), and an `EFFECT_` number in `EffectIds.h` if it has a switch or test button.
+Every effect is given a `Frame` (`EffectParts.h`) with the ring to draw on, the clock's own picture, the settings, the
+time, the brightness and where the hands are. Use these instead of working them out again:
+
+- `f.startFromClock()` to draw on top of the clock, and `f.onHand(i)` to leave the hands visible
+- `f.count` for the number of LEDs, and `f.now` for the time in milliseconds
+- `f.when` with a `Schedule` to decide when to play
+- `f.level(least)` for a brightness that follows the clock
+
+Every effect has the same shape, an `Effect` (`EffectParts.h`):
+
+| Part | What it does |
+|---|---|
+| `name` | The name its test button sends, as in `testEffect('rain')`. A number after it is passed on as `play.option` (`pagan3`). |
+| `role` | `ROLE_URGENT` interrupts anything (the timer). `ROLE_SHOW` waits its turn and holds the clock's picture still. `ROLE_GUEST` waits its turn while the clock keeps moving (the chime). `ROLE_LAYER` is drawn over the clock with other layers, for as long as it is due (stars, glow). |
+| `due` | Should it play by itself now? |
+| `start` | Sets `play.length`, and records the play in its `Schedule` unless it is a test. A layer only needs this to prepare a test. |
+| `draw` | Draws one frame. Returning false ends it early. |
+| `stop` | Forgets anything still moving. `nullptr` if there is nothing. |
+
+1. Write `EffectName.cpp` with `#include "EffectParts.h"`, ending with its `const Effect nameEffect = { ... };`.
+2. Declare it in `EffectParts.h`.
+3. Add it to the list in `Effects.cpp`. Effects nearer the top go first; layers lower down are drawn on top.
+4. If it can be switched on and off, add an `EFFECT_` number and a setting (see "Adding a setting"). For a test button, add
+   `testEffect('name')` to the web page. `check_web.py` fails if no effect has that name.
+
+Do not call `FastLED.show()` in an effect. `updateEffects` does it once a frame.
 
 ## The pagan days
 
@@ -127,5 +176,5 @@ The firmware contains no passwords or Wi-Fi details (those are saved on each clo
 ## The snow warning
 
 - `Weather.cpp` asks Open-Meteo for `precipitation_probability`, `snowfall` and `weather_code` for the next 3 hours. `highestSnowChance` (`lib/MoonLogic/Precip.cpp`, tested in `test_logic`) takes the highest chance among the hours forecast to have snow. 0 means a forecast with no snow, -1 means no forecast yet.
-- `checkRain` in `EffectShows.cpp` plays the snow show (`drawSnow`) instead of the rain ripple when snow is ticked and `snowChance() >= snowThreshold`. They share the repeat time and length (`rainEveryMinutes`, `rainSeconds`).
+- `EffectRain.cpp` plays the snow show instead of the rain ripple when snow is ticked and `snowChance() >= snowThreshold`, because snow comes first in the list of effects. They share the repeat time and length (`rainEveryMinutes`, `rainSeconds`).
 - Test button: `/demo?effect=snow`.

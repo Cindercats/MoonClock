@@ -1,4 +1,5 @@
 #include <Update.h>
+#include "ClockInbox.h"
 #include "FirmwareUpdate.h"
 #include "PrefsStore.h"
 #include "UpdateCheck.h"
@@ -9,11 +10,11 @@
 // checked, so a failed or interrupted upload leaves the clock running as before.
 // The settings are kept: they live in a different part of the flash memory.
 
-extern bool shouldRestart;  // Network.cpp: loop() restarts the clock
-
 static const char *const PW_KEY = "updPw";
 static LoginGuard guard;
 static AsyncWebServerRequest *uploader = nullptr;  // the request writing an update, if any
+
+static bool installed = false;  // a new program is in place and the clock is about to restart
 
 // How an upload ended. Each request keeps its own, so one cannot disturb another.
 struct UploadResult { int status; const char *message; };
@@ -67,7 +68,7 @@ static void finish(AsyncWebServerRequest *request, int status, const char *messa
 static void onUpload(AsyncWebServerRequest *request, const String &filename, size_t index, uint8_t *data, size_t len, bool final) {
     if (request->_tempObject) return;  // already finished or refused: ignore the rest of the file
     if (index == 0) {
-        if (uploader || shouldRestart) { finish(request, 409, "Another update is already running"); return; }
+        if (uploader || installed) { finish(request, 409, "Another update is already running"); return; }
         int status = 0;
         const char *problem = passwordProblem(request, status);
         if (problem) { finish(request, status, problem); return; }
@@ -101,7 +102,8 @@ static void onUploadFinished(AsyncWebServerRequest *request) {
     const UploadResult *result = (const UploadResult *)request->_tempObject;
     if (result && result->status == 200) {
         request->send(200, "application/json", "{\"status\":\"ok\"}");
-        shouldRestart = true;  // loop() restarts after this reply has gone
+        installed = true;
+        inbox.ask(ASK_RESTART);  // done after this reply has gone
         return;
     }
     if (result) sendError(request, result->status, result->message);

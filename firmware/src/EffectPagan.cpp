@@ -5,35 +5,30 @@
 // gently over the clock for 25 seconds at a time, leaving the hands visible.
 
 static int paganKind = PAGAN_SAMHAIN;
-static unsigned long paganMs = 25000;
 const unsigned long PAGAN_SHOW_MS = 25000;
 const unsigned long PAGAN_TEST_MS = 15000;
 
-// Starts at 10, 25, 40 and 55 minutes past the hour (the other celebrations use 5, 20, 35
-// and 50). The festivals play within the chime hours; a moon event plays from dusk to
-// dawn on the night nearest to it (see paganNow).
-void checkPagan(const ConfigSettings &config, unsigned long now) {
-    static long lastSlot = -1;
-    struct tm t = {};
-    if (showActive() || !(config.effectFlags & EFFECT_PAGAN) || config.useManualTime || !getLocalTime(&t, 10)) return;
-    if (t.tm_min % 15 != 10) return;
-    long slot = minuteStamp(t);
-    if (slot == lastSlot) return;
+static Schedule schedule;
 
-    int kind = paganNow(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour * 60 + t.tm_min, config.tzOffsetMinutes,
-                        isNight(config), inHoursInclusive(t.tm_hour, config.chimeFromHour, config.chimeToHour));
-    if (kind < 0) return;
-    if (calculateCurrentBrightness(t.tm_hour, t.tm_min, config) <= 0.0f) return;
-    lastSlot = slot;
-    paganKind = kind;
-    paganMs = PAGAN_SHOW_MS;
-    startShow(EFFECT_PAGAN, now, paganMs, "#000000");
+// Which day it is time to show, or -1. The festivals play within the chime hours; a moon
+// event plays from dusk to dawn on the night nearest to it (see paganNow).
+static int kindNow(const Frame &f) {
+    const struct tm &t = f.when.local;
+    return paganNow(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour * 60 + t.tm_min, f.config.tzOffsetMinutes,
+                    f.night, inHoursInclusive(t.tm_hour, f.config.chimeFromHour, f.config.chimeToHour));
 }
 
-void startPaganTest(int kind, unsigned long now) {
-    paganKind = constrain(kind, 0, PAGAN_KIND_COUNT - 1);
-    paganMs = PAGAN_TEST_MS;
-    startShow(EFFECT_PAGAN, now, paganMs, "#000000");
+// At 10, 25, 40 and 55 minutes past the hour (the other celebrations use 5, 20, 35 and 50)
+static bool due(const Frame &f) {
+    return (f.config.effectFlags & EFFECT_PAGAN) &&
+           schedule.due(f.when, f.when.local.tm_min % 15 == 10, 0, 23) &&  // kindNow checks the hours
+           kindNow(f) >= 0;
+}
+
+static void start(const Frame &f, Play &play) {
+    paganKind = play.test ? constrain(play.option, 0, PAGAN_KIND_COUNT - 1) : kindNow(f);
+    play.length = play.test ? PAGAN_TEST_MS : PAGAN_SHOW_MS;
+    if (!play.test) schedule.played(f.when);
 }
 
 // A steady scatter of numbers 0-99 that changes with its two inputs, for sparks
@@ -131,25 +126,23 @@ static CRGB paganColour(int kind, int i, int count, float h, float t, unsigned l
     }
 }
 
-void drawPagan(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &config, int count,
-               unsigned long now, unsigned long age) {
-    (void)now;
-    int hourLED = -10, minuteLED = -10;
-    struct tm t = {};
-    bool haveTime = getLocalTime(&t, 10);
-    if (config.displayTime && haveTime) mapTimeToLEDIndices(t.tm_hour, t.tm_min, count, hourLED, minuteLED);
-    float k = haveTime ? fmaxf(0.3f, calculateCurrentBrightness(t.tm_hour, t.tm_min, config)) : 1.0f;
+static bool draw(const Frame &f, const Play &play) {
+    const unsigned long age = play.age(f);
+    const float k = f.level(0.3f);
 
     // ease in and out, so the effect never switches on or off suddenly
-    float edge = fminf(age, paganMs - fminf(age, paganMs)) / 2500.0f;
+    float edge = fminf(age, play.length - fminf(age, play.length)) / 2500.0f;
     uint8_t blendAmount = (uint8_t)(255 * (edge > 1.0f ? 1.0f : edge));
 
-    memcpy(leds, clockFrame, NUM_LEDS * sizeof(CRGB));
+    f.startFromClock();
     float seconds = age / 1000.0f;
-    for (int i = 0; i < count; i++) {
-        if (nearHand(i, count, hourLED, minuteLED)) continue;
-        float h = min(i, count - i) / (count / 2.0f);
-        CRGB c = paganColour(paganKind, i, count, h, seconds, age, paganMs, k);
-        leds[i] = blend(clockFrame[i], c, blendAmount);
+    for (int i = 0; i < f.count; i++) {
+        if (f.onHand(i)) continue;
+        float h = min(i, f.count - i) / (f.count / 2.0f);
+        CRGB c = paganColour(paganKind, i, f.count, h, seconds, age, play.length, k);
+        f.leds[i] = blend(f.clock[i], c, blendAmount);
     }
+    return true;
 }
+
+const Effect paganEffect = { "pagan", ROLE_SHOW, due, start, draw, nullptr };

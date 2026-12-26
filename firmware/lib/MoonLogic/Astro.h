@@ -6,12 +6,13 @@
 // Moon, sun and day/night maths. No Arduino code in here, so it can be tested on
 // a computer.
 
-// How far through the lunar month: 0 = new moon, 0.5 = full moon
+// How far through the lunar month: 0 = new moon, 0.5 = full moon. It runs evenly between
+// the real new and full moons, which are not evenly spaced.
 float calculateMoonPhase(time_t now);
 
-// The exact moment (UTC) of a full moon, to within a few minutes. calculateMoonPhase uses
-// an average month, which can be more than half a day out. Full moons are numbered:
-// number 0 is the one on 21 January 2000.
+// The exact moment (UTC) of a new or full moon, to within a few minutes. Number 0 is the new
+// moon on 6 January 2000 and number 0 is the full moon on 21 January 2000.
+time_t newMoonTime(long number);
 time_t fullMoonTime(long number);
 
 // True if a full moon falls between the noon before and the noon after this night. So a

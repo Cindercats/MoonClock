@@ -11,22 +11,19 @@ bool isFullMoon(const ConfigSettings &config) {
     return now >= 1577836800 && isFullMoonNight(now, config.tzOffsetMinutes);  // false until the time is known
 }
 
+static bool due(const Frame &f) { return (f.config.effectFlags & EFFECT_FULLMOON) && f.night && f.fullMoon; }
+
 // Turns the moon golden with slow ripples of light, leaving the hands alone
-void drawFullMoon(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &config,
-                         int count, unsigned long now, bool test) {
-    int hourLED = -10, minuteLED = -10;
-    struct tm t = {};
-    if (config.displayTime && (config.useManualTime || getLocalTime(&t, 10))) {
-        mapTimeToLEDIndices(config.useManualTime ? config.testHour : t.tm_hour,
-                            config.useManualTime ? config.testMinute : t.tm_min,
-                            count, hourLED, minuteLED);
-    }
-    for (int i = 0; i < count; i++) {
-        if (nearHand(i, count, hourLED, minuteLED)) continue;
-        int level = max(clockFrame[i].r, max(clockFrame[i].g, clockFrame[i].b));
-        if (test) level = 127;
-        float ripple = 0.75f + 0.25f * sinf(i * 0.25f + now * 0.002f) * sinf(i * 0.11f - now * 0.0013f);
+static bool draw(const Frame &f, const Play &play) {
+    for (int i = 0; i < f.count; i++) {
+        if (f.onHand(i)) continue;
+        int level = max(f.clock[i].r, max(f.clock[i].g, f.clock[i].b));
+        if (play.test) level = 127;
+        float ripple = 0.75f + 0.25f * sinf(i * 0.25f + f.now * 0.002f) * sinf(i * 0.11f - f.now * 0.0013f);
         int v = (int)(level * ripple);
-        leds[i] = remapColorWW(v, v * 7 / 10, v / 5);  // gold
+        f.leds[i] = remapColorWW(v, v * 7 / 10, v / 5);  // gold
     }
+    return true;
 }
+
+const Effect fullMoonEffect = { "fullmoon", ROLE_LAYER, due, nullptr, draw, nullptr };

@@ -2,6 +2,7 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
+#include "ClockInbox.h"
 #include "Weather.h"
 #include "Precip.h"
 
@@ -67,11 +68,11 @@ static bool fetchForecast(float latitude, float longitude) {
 }
 
 // Runs in the background so a slow reply never freezes the LEDs
-static void weatherTask(void *param) {
-    const ConfigSettings &config = *static_cast<const ConfigSettings *>(param);
+static void weatherTask(void *) {
     unsigned long last = 0, wait = 0;
     float lat = 999, lon = 999;
     for (;;) {
+        const ConfigSettings config = inbox.settings();
         bool moved = config.latitude != lat || config.longitude != lon;
         if (WiFi.status() == WL_CONNECTED && (moved || millis() - last >= wait)) {
             if (moved) { chance = -1; snow = -1; tzValid = false; }  // a new place needs a new lookup
@@ -91,9 +92,9 @@ static void weatherTask(void *param) {
     }
 }
 
-void startWeather(const ConfigSettings &config) {
+void startWeather() {
     static bool started = false;
     if (started) return;
     started = true;
-    xTaskCreate(weatherTask, "weather", 8192, (void *)&config, 1, nullptr);
+    xTaskCreate(weatherTask, "weather", 8192, nullptr, 1, nullptr);
 }

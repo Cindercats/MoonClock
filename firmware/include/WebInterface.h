@@ -40,7 +40,7 @@ const char index_html[] PROGMEM = R"rawliteral(
 <body>
     <div class="container">
         <h2>Moon Clock Control</h2>
-        <div id="versionDisplay" style="color:#888; font-size: 0.8em; margin-bottom: 15px;">Version 0.24.3</div>
+        <div id="versionDisplay" style="color:#888; font-size: 0.8em; margin-bottom: 15px;">Version 0.24.8</div>
 
         <!-- Location at the top. It sets the time zone, summer time, dawn and dusk -->
         <div class="card">
@@ -78,8 +78,8 @@ const char index_html[] PROGMEM = R"rawliteral(
                 <div id="powerState" style="color:#888;"></div>
                 <button style="margin-top:5px" id="powerButton" onclick="togglePower()">Turn Off</button>
                 <div class="row"><label>Use Operating Hours:</label><input type="checkbox" id="operatingEnabled"></div>
-                <div class="row"><label>Switch On At:</label><input type="time" id="onTime"></div>
-                <div class="row"><label>Switch Off At:</label><input type="time" id="offTime"></div>
+                <div class="row"><label>Switch On At:</label><input type="time" id="onMinutes"></div>
+                <div class="row"><label>Switch Off At:</label><input type="time" id="offMinutes"></div>
                 <div class="note">The button overrides the hours until the next switch time.</div>
             </div>
 
@@ -111,7 +111,7 @@ const char index_html[] PROGMEM = R"rawliteral(
                 <h3>Moon Phase</h3>
                 <div id="liveAngle" style="color:#888;"></div>
                 <div class="row"><label>Use Manual Arc Angle:</label><input type="checkbox" id="useManualArcAngle"></div>
-                <div class="row"><label>Arc Center Angle (0-359):</label><input type="number" id="moonArcAngleOffset" min="0" max="359"></div>
+                <div class="row"><label>Arc Center Angle (0-359):</label><input type="number" id="moonArcAngleOffset" min="0" max="359" step="any"></div>
                 <div class="row"><label>Manual Phase (0-1):</label><input type="number" id="moonPhase" min="0" max="1" step="0.01"></div>
                 <div class="row"><label>Use Manual Phase:</label><input type="checkbox" id="useManualMoonPhase"></div>
             </div>
@@ -121,8 +121,8 @@ const char index_html[] PROGMEM = R"rawliteral(
                 <div id="todayTimes" style="color:#888;"></div>
                 <div class="note">Dawn and dusk are worked out for the location at the top of the page.</div>
                 <div class="row"><label>Use Manual Times:</label><input type="checkbox" id="useManualDayNight"></div>
-                <div class="row"><label>Day Starts:</label><input type="time" id="dayStart"></div>
-                <div class="row"><label>Night Starts:</label><input type="time" id="nightStart"></div>
+                <div class="row"><label>Day Starts:</label><input type="time" id="dayStartMinutes"></div>
+                <div class="row"><label>Night Starts:</label><input type="time" id="nightStartMinutes"></div>
             </div>
         </div>
 
@@ -400,111 +400,70 @@ const char index_html[] PROGMEM = R"rawliteral(
             el('todayTimes').innerText = 'Today: day from ' + toText(data.todayDayStart) + ', night from ' + toText(data.todayNightStart);
         }
 
+        // Every setting that "Save All Settings" saves. Each control's id is the setting's name.
+        // The special dates have rows of their own, and the Wi-Fi details have their own button.
+        const SETTINGS = [
+            'testHour', 'testMinute', 'useManualTime',
+            'ledCount', 'colorHour', 'colorMinute', 'colorMoon', 'brightnessDay', 'brightnessNight', 'displayTime',
+            'moonArcAngleOffset', 'useManualArcAngle', 'moonPhase', 'useManualMoonPhase',
+            'latitude', 'longitude', 'useManualDayNight', 'dayStartMinutes', 'nightStartMinutes',
+            'operatingEnabled', 'onMinutes', 'offMinutes',
+            'starsEnabled', 'shootingEnabled', 'fullMoonEnabled', 'glowEnabled', 'datesEnabled', 'paganEnabled',
+            'chimeEnabled', 'chimeFromHour', 'chimeToHour',
+            'rainEnabled', 'rainThreshold', 'rainEveryMinutes', 'rainSeconds', 'snowEnabled', 'snowThreshold',
+        ];
+        // The type of control decides how its value is shown and read
+        function showSetting(name, value) {
+            const box = el(name);
+            if (box.type === 'checkbox') box.checked = value;
+            else box.value = box.type === 'time' ? toText(value) : value;
+        }
+        function readSetting(name) {
+            const box = el(name);
+            if (box.type === 'checkbox') return box.checked;
+            if (box.type === 'time') return toMinutes(box.value);
+            if (box.type === 'color') return box.value;
+            return box.step ? parseFloat(box.value) : parseInt(box.value);  // whole numbers have no step in index.html
+        }
+        function showChance(kind, chance, none) {
+            el(kind + 'Info').innerText = chance < 0 ? 'Forecast not available yet'
+                : chance === 0 && none ? none
+                : 'Chance of ' + kind + ' in the next 3 hours: ' + chance + '%';
+        }
+
+        let settingsLoaded = false;  // until then the boxes are blank, and must not be saved
         async function fetchConfig() {
             try {
-                let res = await fetch('/config');
-                let data = await res.json();
-                document.getElementById('testHour').value = data.testHour;
-                document.getElementById('testMinute').value = data.testMinute;
-                document.getElementById('useManualTime').checked = data.useManualTime;
-                document.getElementById('moonArcAngleOffset').value = data.moonArcAngleOffset;
-                document.getElementById('moonPhase').value = data.moonPhase;
-                document.getElementById('useManualMoonPhase').checked = data.useManualMoonPhase;
-                document.getElementById('ledCount').value = data.ledCount;
-                document.getElementById('colorHour').value = data.colorHour;
-                document.getElementById('colorMinute').value = data.colorMinute;
-                document.getElementById('colorMoon').value = data.colorMoon;
-                document.getElementById('brightnessDay').value = data.brightnessDay;
-                document.getElementById('brightnessNight').value = data.brightnessNight;
-                document.getElementById('displayTime').checked = data.displayTime;
-                // Fill in the day/night and location fields
-                el('useManualDayNight').checked = data.useManualDayNight;
-                el('dayStart').value = toText(data.dayStartMinutes);
-                el('nightStart').value = toText(data.nightStartMinutes);
-                setLocation(data.latitude, data.longitude);
-                showToday(data);
-                el('starsEnabled').checked = data.starsEnabled;
-                el('shootingEnabled').checked = data.shootingEnabled;
-                el('chimeEnabled').checked = data.chimeEnabled;
-                el('chimeFromHour').value = data.chimeFromHour;
-                el('glowEnabled').checked = data.glowEnabled;
-                el('datesEnabled').checked = data.datesEnabled;
+                const data = await (await fetch('/config')).json();
+                for (const name of SETTINGS) showSetting(name, data[name]);
+                setLocation(data.latitude, data.longitude);  // rounds them, and finds the city
                 showDates(data.dates);
+                el('wifiSsid').value = data.wifiSsid;
+                settingsLoaded = true;
+
                 showLocal(data);
                 showPower(data.clockOn);
-                el('operatingEnabled').checked = data.operatingEnabled;
-                el('onTime').value = toText(data.onMinutes);
-                el('offTime').value = toText(data.offMinutes);
-                el('wifiSsid').value = data.wifiSsid;
-                el('rainEnabled').checked = data.rainEnabled;
-                el('paganEnabled').checked = data.paganEnabled;
                 showFirmware(data);
+                showChance('rain', data.rainChance);
+                showChance('snow', data.snowChance, 'No snow forecast in the next 3 hours');
                 el('paganInfo').innerText = (data.paganNext ? 'Next: ' + data.paganNext : 'Waiting for the time...') + '. Dates: ' + data.paganSource;
-                el('rainThreshold').value = data.rainThreshold;
-                el('rainEveryMinutes').value = data.rainEveryMinutes;
-                el('rainSeconds').value = data.rainSeconds;
-                el('snowEnabled').checked = data.snowEnabled;
-                el('snowThreshold').value = data.snowThreshold;
-                el('snowInfo').innerText = data.snowChance < 0 ? 'Forecast not available yet'
-                    : data.snowChance === 0 ? 'No snow forecast in the next 3 hours'
-                    : 'Chance of snow in the next 3 hours: ' + data.snowChance + '%';
-                el('rainInfo').innerText = data.rainChance < 0 ? 'Forecast not available yet'
-                    : 'Chance of rain in the next 3 hours: ' + data.rainChance + '%';
-                el('fullMoonEnabled').checked = data.fullMoonEnabled;
-                el('chimeToHour').value = data.chimeToHour;
-                // Live moon angle
-                el('useManualArcAngle').checked = data.useManualArcAngle;
                 el('liveAngle').innerText = 'Live moon angle now: ' + data.liveArcAngle + ' degrees';
             } catch(e) { console.error('Error fetching config:', e); }
         }
         async function saveSettings() {
-            let status = document.getElementById('status');
+            const status = el('status');
+            if (!settingsLoaded) {
+                status.innerText = 'Not saved: the settings have not loaded from the clock. Reload the page and try again.';
+                return;
+            }
             status.innerText = 'Saving...';
-            let data = {
-                testHour: parseInt(document.getElementById('testHour').value),
-                testMinute: parseInt(document.getElementById('testMinute').value),
-                useManualTime: document.getElementById('useManualTime').checked,
-                moonArcAngleOffset: parseFloat(document.getElementById('moonArcAngleOffset').value),
-                moonPhase: parseFloat(document.getElementById('moonPhase').value),
-                useManualMoonPhase: document.getElementById('useManualMoonPhase').checked,
-                ledCount: parseInt(document.getElementById('ledCount').value),
-                colorHour: document.getElementById('colorHour').value,
-                colorMinute: document.getElementById('colorMinute').value,
-                colorMoon: document.getElementById('colorMoon').value,
-                brightnessDay: parseFloat(document.getElementById('brightnessDay').value),
-                brightnessNight: parseFloat(document.getElementById('brightnessNight').value),
-                displayTime: document.getElementById('displayTime').checked,
-                shootingEnabled: el('shootingEnabled').checked,
-                chimeEnabled: el('chimeEnabled').checked,
-                chimeFromHour: parseInt(el('chimeFromHour').value),
-                chimeToHour: parseInt(el('chimeToHour').value),
-                glowEnabled: el('glowEnabled').checked,
-                fullMoonEnabled: el('fullMoonEnabled').checked,
-                datesEnabled: el('datesEnabled').checked,
-                dates: readDates(),
-                rainEnabled: el('rainEnabled').checked,
-                paganEnabled: el('paganEnabled').checked,
-                rainThreshold: parseInt(el('rainThreshold').value),
-                rainEveryMinutes: parseInt(el('rainEveryMinutes').value),
-                rainSeconds: parseInt(el('rainSeconds').value),
-                snowEnabled: el('snowEnabled').checked,
-                snowThreshold: parseInt(el('snowThreshold').value),
-                operatingEnabled: el('operatingEnabled').checked,
-                onMinutes: toMinutes(el('onTime').value),
-                offMinutes: toMinutes(el('offTime').value),
-                starsEnabled: el('starsEnabled').checked,
-                useManualArcAngle: el('useManualArcAngle').checked,
-                useManualDayNight: el('useManualDayNight').checked,
-                dayStartMinutes: toMinutes(el('dayStart').value),
-                nightStartMinutes: toMinutes(el('nightStart').value),
-                latitude: parseFloat(el('latitude').value),
-                longitude: parseFloat(el('longitude').value)
-            };
+            const settings = { dates: readDates() };
+            for (const name of SETTINGS) settings[name] = readSetting(name);
             try {
-                let res = await fetch('/update', {
+                const res = await fetch('/update', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(data)
+                    body: JSON.stringify(settings)
                 });
                 if (res.ok) {
                     status.innerText = 'All Settings Saved Successfully!';
@@ -512,8 +471,7 @@ const char index_html[] PROGMEM = R"rawliteral(
                     setTimeout(refreshLocal, 6000);  // the time zone is looked up after saving
                     setTimeout(() => { status.innerText = ''; }, 3000);
                 } else {
-                    let txt = await res.text();
-                    status.innerText = 'Failed: ' + txt;
+                    status.innerText = 'Failed: ' + await res.text();
                 }
             } catch(e) { status.innerText = 'Error: ' + e; }
         }

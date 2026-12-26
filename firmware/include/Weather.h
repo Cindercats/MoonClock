@@ -3,7 +3,7 @@
 
 #include "Config.h"
 
-void startWeather(const ConfigSettings &config);  // safe to call repeatedly
+void startWeather();  // runs in the background, following the location in the settings
 // The location's current UTC offset in minutes (daylight saving included).
 // Returns false until the first successful lookup
 bool weatherTimezone(int &minutes);

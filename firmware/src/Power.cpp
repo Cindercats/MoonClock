@@ -3,8 +3,10 @@
 #include "Effects.h"
 #include "TimeUtil.h"
 
-volatile bool clockPower = true;
-volatile int powerRequest = -1;   // set by the web page: 0 = off, 1 = on, -1 = nothing
+bool clockPower = true;
+static int powerRequest = -1;      // 0 = off, 1 = on, -1 = nothing
+
+void requestPower(bool on) { powerRequest = on ? 1 : 0; }
 
 // Decides each second whether the clock should be on. The schedule is
 // followed, and the web page's button overrides it until the schedule next changes
@@ -38,6 +40,7 @@ void updatePower(unsigned long now) {
         clockPower = wantOn;
         if (!wantOn) {
             setTimer(0);                                  // stop any timer
+            stopClockChange();
             FastLED.clear();
             memset(clockFrame, 0, sizeof(clockFrame));    // so it fades in when switched on
         } else {

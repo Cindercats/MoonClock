@@ -468,6 +468,21 @@ void test_exportThenApply_changesNothing() {
 
 static std::string page() { return std::string(index_html); }
 
+// The names in the page's SETTINGS list, which it both shows and saves
+static std::vector<std::string> pageSettings() {
+    std::vector<std::string> names;
+    std::string html = page();
+    size_t pos = html.find("const SETTINGS = [");
+    size_t stop = html.find("];", pos);
+    if (pos == std::string::npos || stop == std::string::npos) return names;
+    while ((pos = html.find('\'', pos)) < stop) {
+        size_t end = html.find('\'', pos + 1);
+        names.push_back(html.substr(pos + 1, end - pos - 1));
+        pos = end + 1;
+    }
+    return names;
+}
+
 void test_webPage_onlyReadsNamesThatTheClockSends() {
     size_t count;
     const SettingDesc *table = settingDescriptors(count);
@@ -487,51 +502,38 @@ void test_webPage_onlyReadsNamesThatTheClockSends() {
         TEST_ASSERT_TRUE(known.count(name) > 0);
         checked++;
     }
-    TEST_ASSERT_TRUE(checked > 30);  // make sure the check really looked at the page
+    TEST_ASSERT_TRUE(checked > 10);  // make sure the check really looked at the page
+    for (const std::string &name : pageSettings()) {
+        if (!known.count(name)) printf("   page shows %s but the clock does not send it\n", name.c_str());
+        TEST_ASSERT_TRUE(known.count(name) > 0);
+    }
 }
 
-void test_webPage_onlySendsNamesThatTheClockAccepts() {
+void test_webPage_savesEverySettingItMayChange() {
     size_t count;
     const SettingDesc *table = settingDescriptors(count);
-    std::map<std::string, bool> accepted;
-    for (size_t i = 0; i < count; i++) if (table[i].fromWeb) accepted[table[i].name] = true;
-    accepted["dates"] = true;
-
-    std::string html = page();
-    size_t start = html.find("let data = {");
-    size_t stop = html.find("};", start);
-    TEST_ASSERT_TRUE(start != std::string::npos && stop != std::string::npos);
-    std::string body = html.substr(start + 12, stop - start - 12);
-    // leave out the // comments, which contain colons of their own
-    for (size_t c = body.find("//"); c != std::string::npos; c = body.find("//", c)) {
-        size_t lineEnd = body.find('\n', c);
-        body.erase(c, (lineEnd == std::string::npos ? body.size() : lineEnd) - c);
+    std::map<std::string, int> listed;
+    for (const std::string &name : pageSettings()) listed[name]++;
+    TEST_ASSERT_TRUE(listed.size() > 30);  // make sure the list was found
+    for (size_t i = 0; i < count; i++) {
+        std::string name = table[i].name;
+        // the Wi-Fi details have a button of their own
+        int expected = table[i].fromWeb && name != "wifiSsid" && name != "wifiPassword" ? 1 : 0;
+        if (listed[name] != expected) printf("   %s is in the page's list %d times, not %d\n", name.c_str(), listed[name], expected);
+        TEST_ASSERT_EQUAL_INT(expected, listed[name]);
+        listed.erase(name);
     }
-    size_t pos = 0, checked = 0;
-    while ((pos = body.find(": ", pos)) != std::string::npos) {
-        size_t begin = pos;
-        while (begin > 0 && (isalnum((unsigned char)body[begin - 1]) || body[begin - 1] == '_')) begin--;
-        std::string name = body.substr(begin, pos - begin);
-        pos += 2;
-        if (name.empty()) continue;
-        if (!accepted.count(name)) { printf("   page sends %s but the clock ignores it\n", name.c_str()); }
-        TEST_ASSERT_TRUE(accepted.count(name) > 0);
-        checked++;
-    }
-    TEST_ASSERT_TRUE(checked > 25);
+    for (auto &extra : listed) printf("   page sends %s but the clock ignores it\n", extra.first.c_str());
+    TEST_ASSERT_TRUE(listed.empty());
 }
 
-void test_webPage_everyControlTheTableSendsHasAnElement() {
+void test_webPage_everySettingHasAControl() {
     size_t count;
     const SettingDesc *table = settingDescriptors(count);
     std::string html = page();
     for (size_t i = 0; i < count; i++) {
-        if (!table[i].fromWeb || !strcmp(table[i].name, "wifiPassword")) continue;
-        std::string idText = std::string("id=\"") + table[i].name + "\"";
-        bool found = html.find(idText) != std::string::npos;
-        // time boxes are shown as hours and minutes, and the location as a pair
-        if (!found && (!strcmp(table[i].name, "dayStartMinutes") || !strcmp(table[i].name, "nightStartMinutes") ||
-                       !strcmp(table[i].name, "onMinutes") || !strcmp(table[i].name, "offMinutes"))) found = true;
+        if (!table[i].fromWeb) continue;
+        bool found = html.find(std::string("id=\"") + table[i].name + "\"") != std::string::npos;
         if (!found) printf("   no control with id %s\n", table[i].name);
         TEST_ASSERT_TRUE(found);
     }
@@ -577,7 +579,7 @@ int main(int, char **) {
     RUN(test_export_hidesThePasswordAndShowsTheRest);
     RUN(test_exportThenApply_changesNothing);
     RUN(test_webPage_onlyReadsNamesThatTheClockSends);
-    RUN(test_webPage_onlySendsNamesThatTheClockAccepts);
-    RUN(test_webPage_everyControlTheTableSendsHasAnElement);
+    RUN(test_webPage_savesEverySettingItMayChange);
+    RUN(test_webPage_everySettingHasAControl);
     return UNITY_END();
 }

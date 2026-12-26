@@ -3,8 +3,8 @@
 Reviewed on 26 December 2026 at version 0.24.2: the firmware, web page, tools and tests. The
 findings come from reading the code, plus compiler warnings and a few calculations. None has been reproduced on a clock.
 
-**Progress:** steps 1 and 2 are done. In step 1, S1, S4, S5, S6 and the factory reset part of S3 are fixed. They were checked on a computer
-with stand-ins for the hardware, comparing the old and new code, and still need checking on a clock.
+**Progress:** all seven steps are done. In step 1, S1, S4, S5, S6 and the factory reset part of S3 are fixed. They were checked on a computer
+with stand-ins for the hardware, comparing the old and new code. Version 0.24.8, which has all seven steps, has been installed on a clock and appears to work correctly.
 
 ## Overall
 
@@ -70,32 +70,55 @@ so a later problem can be traced to one kind of change.
 - Delete the out-of-date files, mark the first version's planning documents as history, and correct `DEVELOPMENT.md` (R12, R13).
 - Run the tests, the build and `check_web.py` automatically on GitHub for every push.
 
-### Step 3: one owner for the settings (S2, R11)
-- The web server puts a request in a queue; the main loop applies it between frames.
+### Step 3: one owner for the settings (done: S2 and the shared variables in R11)
+- The web server leaves changes in an inbox with a lock; the main loop collects them between frames. This replaced the
+  queue first planned, because the page reads its settings back straight after a save and must see the new ones.
 - The main loop is then the only code that changes `config`, so no half-finished save can be drawn.
-- Timer, power and test requests use the same queue instead of separate shared variables.
+- Timer, power, test, restart and reset requests use the same inbox instead of separate shared variables.
+- Also fixed: a save made in the last second before a restart is kept, and a timer cancelled while the clock is off no
+  longer shows time left.
+- The solstice and equinox dates fetched from the internet are still shared without a lock (`Pagan.cpp`).
 
-### Step 4: a shared toolkit for effects (R1 to R5)
-- `FrameContext`: worked out once per frame and passed to every effect. It holds the local time, brightness, night,
+### Step 4: a shared toolkit for effects (done: R1 to R5 for the effects, and S9)
+- `Frame`: worked out once per frame and passed to every effect. It holds the local time, brightness, night,
   LED count and hand positions.
 - `Schedule`: one tested answer to "may this play now?", used by the chime, dates, rain and pagan days.
 - `Ring`: safe positions, lengths given as a share of the ring so effects suit any size (S9), and drawing over the clock
   while leaving the hands visible. At 198 LEDs the picture must not change.
+- Scaled to the ring: the moon's soft ends, the chime comet, shooting stars and fireworks. Patterns such as the Christmas
+  blocks and rain waves keep their size, so a small ring shows fewer of them.
+- Checked by recording 62 scenes at 60, 120, 198 and 255 LEDs before and after. Apart from the scaling, two things
+  differ: effects tested while manual time is on now leave the displayed hands visible instead of the real time's, and
+  nightfall is noticed up to a second sooner.
 
-### Step 5: make every effect the same shape (R7, R9, R10)
+### Step 5: make every effect the same shape (done: R7, R9, R10 and the rest of R4)
 - Each effect gets the same small set of functions: is it due, start, draw, stop.
 - One table lists the effects in priority order with their web test names. `updateEffects` becomes a short loop over it.
-- Split `EffectShows.cpp` into dates, New Year, rain and snow, and birthday.
-- Only one place calls `FastLED.show`.
-- Move one effect at a time, starting with the simplest (Full Moon Shimmer).
+- `EffectShows.cpp` is split into dates and Christmas, New Year, rain and snow, and birthday.
+- Only one place calls `FastLED.show` for the effects.
+- `check_web.py` checks that every test button names an effect.
+- Checked by recording 72 scenes at 60, 120, 198 and 255 LEDs before and after. All match except when a test or timer
+  interrupts at night: stars already showing are now cleared, the next shooting star keeps its time after a test, and
+  the clock returns one frame (0.03 seconds) later after an effect.
+- Also different: an unknown test name is refused instead of showing stars, and a show no longer cuts into a chime.
 
-### Step 6: web page and access (S3, R6)
-- `app.js` loads and saves from one list of settings.
-- Decide whether settings changes and power should also ask for the update password, as factory reset now does.
+### Step 6: web page and access (done: R6, and S3 as decided below)
+- `app.js` loads and saves from one list of settings. Each control's id is the setting's name.
+- `check_web.py` and `test_settings` fail if a setting is missing from the list or has no control.
+- Also fixed: saving when the page could not load the settings sent blank boxes, which switched the effects off and
+  turned the colours black. The page now refuses to save until the settings have loaded.
+- Checked by running the old and new pages in Chrome with a stand-in for the clock. Apart from that fix, they showed and
+  sent the same in every case.
+- Settings changes and power stay without a password.
 
-### Step 7: smoother drawing (S7, S8)
-- Move the hands a little each frame instead of pausing the loop.
-- Use the real new and full moon times for the arc.
+### Step 7: smoother drawing (done: S7, S8)
+- The hands move a little each time round the main loop, instead of the loop waiting for them. The sweep looks the same
+  and takes the same time (1.8 seconds), but the longest wait fell from about 1.8 seconds to about 0.02.
+- The moon arc runs between the real new and full moon times, which agree with astronomy software to within a minute up to
+  2050. The average month was up to 18 hours out, or 10 LEDs on a ring of 198.
+- Also fixed: after choosing a smaller LED Count, the LEDs past the new end stayed lit.
+- Checked by running the whole main loop, old and new, on a computer with a stand-in for the ring. With the same moon,
+  the settled pictures are identical at 60, 120, 198 and 255 LEDs.
 
 ## Checking each step
 
@@ -115,7 +138,4 @@ so a later problem can be traced to one kind of change.
 - Factory reset needs the update password. A forgotten password is cleared by a USB install with **Erase device** ticked.
 - The simulator is no longer used and has been removed.
 - Clocks are built in different sizes, so LED Count stays on the page. Clocks have 60 to 255 LEDs.
-
-## Decisions needed
-
-1. Should settings changes and the power button also need the password? (step 6)
+- Settings changes and the power button do not ask for a password, so anyone on the home network can use them.
