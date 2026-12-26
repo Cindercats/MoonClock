@@ -1,3 +1,5 @@
+> **Kept as history.** This describes the first version of the project. For how it works now, see `DEVELOPMENT.md`.
+
 # System Requirements, Assumptions, and Clarifications
 
 This document reviews the project specifications, documents key assumptions made for design purposes, and lists resolved parameters.

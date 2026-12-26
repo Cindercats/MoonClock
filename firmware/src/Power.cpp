@@ -6,7 +6,7 @@
 volatile bool clockPower = true;
 volatile int powerRequest = -1;   // set by the web page: 0 = off, 1 = on, -1 = nothing
 
-// CHANGED: decides each second whether the clock should be on. The schedule is
+// Decides each second whether the clock should be on. The schedule is
 // followed, and the web page's button overrides it until the schedule next changes
 void updatePower(unsigned long now) {
     static unsigned long last = 0;

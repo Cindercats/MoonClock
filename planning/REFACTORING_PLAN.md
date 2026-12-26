@@ -3,7 +3,7 @@
 Reviewed on 26 December 2026 at version 0.24.2: the firmware, web page, tools and tests. The
 findings come from reading the code, plus compiler warnings and a few calculations. None has been reproduced on a clock.
 
-**Progress:** step 1 is done. S1, S4, S5, S6 and the factory reset part of S3 are fixed. They were checked on a computer
+**Progress:** steps 1 and 2 are done. In step 1, S1, S4, S5, S6 and the factory reset part of S3 are fixed. They were checked on a computer
 with stand-ins for the hardware, comparing the old and new code, and still need checking on a clock.
 
 ## Overall
@@ -41,15 +41,15 @@ each repeat the same checks in slightly different ways.
 
 ## Findings: readability
 
-- **R8** 102 `CHANGED:` comments describe old edits rather than the code. Git already records those.
+- **R8** (done) 102 `CHANGED:` comments describe old edits rather than the code. Git already records those.
 - **R9** `updateEffects` is one 165-line function handling tests, priorities, timing and drawing.
 - **R10** `EffectShows.cpp` holds five unrelated effects.
 - **R11** Settings, colours, positions and the loop share data through `extern` variables in several files.
-- **R12** Out-of-date files: `User_Manual.txt` gives the wrong data pin (8, the code uses 4) and a reset method that does
+- **R12** (done) Out-of-date files: `User_Manual.txt` gives the wrong data pin (8, the code uses 4) and a reset method that does
   not exist. `platformio_additions.txt`, `wokwi.toml`, `memory/`, `scripts/` and most of
   `DICTIONARY.md` describe the first version. The simulator
   was also out of date and has been removed.
-- **R13** `DEVELOPMENT.md` says the settings tests were removed. They are present and pass.
+- **R13** (done) `DEVELOPMENT.md` says the settings tests were removed. They are present and pass.
 
 ## The plan
 
@@ -65,9 +65,9 @@ so a later problem can be traced to one kind of change.
 - S3 (part): factory reset needs the update password.
 - Tests added for the shared ring position and "already played" functions.
 
-### Step 2: tidy (no change in behaviour)
-- Remove the `CHANGED:` labels, keeping any explanation that is still useful (R8).
-- Delete or archive the out-of-date files, and correct `DEVELOPMENT.md` (R12, R13).
+### Step 2: tidy (done, no change in behaviour)
+- Remove the `CHANGED:` labels, keeping any explanation that is still useful (R8). `LegacyConfig.h` keeps its labels, because it must not be edited.
+- Delete the out-of-date files, mark the first version's planning documents as history, and correct `DEVELOPMENT.md` (R12, R13).
 - Run the tests, the build and `check_web.py` automatically on GitHub for every push.
 
 ### Step 3: one owner for the settings (S2, R11)

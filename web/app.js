@@ -1,4 +1,4 @@
-// CHANGED: tabs, remembering the last one used
+// Tabs, remembering the last one used
 function showTab(name) {
     for (const p of document.querySelectorAll('.panel')) p.classList.toggle('active', p.id === 'tab-' + name);
     for (const b of document.querySelectorAll('.tabs button')) b.classList.toggle('active', b.id === 'tabbtn-' + name);
@@ -8,7 +8,7 @@ try {
     const last = localStorage.getItem('moonclockTab');
     if (last && document.getElementById('tab-' + last)) showTab(last);
 } catch(e) {}
-// CHANGED: helpers for the day/night and location section
+// Helpers for the day/night and location section
 const el = id => document.getElementById(id);
 const toText = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 const toMinutes = t => t ? Number(t.split(':')[0]) * 60 + Number(t.split(':')[1]) : null;
@@ -63,7 +63,7 @@ async function showTimer() {
     } catch(e) { el('timerLeft').innerText = ''; }
 }
 setInterval(showTimer, 1000);
-// CHANGED: six rows of date and colour
+// Six rows of date and colour
 for (let i = 0; i < 6; i++) {
     el('dateRows').insertAdjacentHTML('beforeend',
         '<div class="dateitem"><div class="row"><input type="date" id="date' + i + '"><input type="color" id="dateColour' + i + '" value="#ff00ff"></div>' +
@@ -167,26 +167,26 @@ async function fetchConfig() {
         document.getElementById('brightnessDay').value = data.brightnessDay;
         document.getElementById('brightnessNight').value = data.brightnessNight;
         document.getElementById('displayTime').checked = data.displayTime;
-        // CHANGED: fill in the day/night and location fields
+        // Fill in the day/night and location fields
         el('useManualDayNight').checked = data.useManualDayNight;
         el('dayStart').value = toText(data.dayStartMinutes);
         el('nightStart').value = toText(data.nightStartMinutes);
         setLocation(data.latitude, data.longitude);
         showToday(data);
-        el('starsEnabled').checked = data.starsEnabled;  // CHANGED
-        el('shootingEnabled').checked = data.shootingEnabled;  // CHANGED
-        el('chimeEnabled').checked = data.chimeEnabled;  // CHANGED
+        el('starsEnabled').checked = data.starsEnabled;
+        el('shootingEnabled').checked = data.shootingEnabled;
+        el('chimeEnabled').checked = data.chimeEnabled;
         el('chimeFromHour').value = data.chimeFromHour;
-        el('glowEnabled').checked = data.glowEnabled;  // CHANGED
-        el('datesEnabled').checked = data.datesEnabled;  // CHANGED
+        el('glowEnabled').checked = data.glowEnabled;
+        el('datesEnabled').checked = data.datesEnabled;
         showDates(data.dates);
-        showLocal(data);  // CHANGED
-        showPower(data.clockOn);  // CHANGED
+        showLocal(data);
+        showPower(data.clockOn);
         el('operatingEnabled').checked = data.operatingEnabled;
         el('onTime').value = toText(data.onMinutes);
         el('offTime').value = toText(data.offMinutes);
-        el('wifiSsid').value = data.wifiSsid;  // CHANGED
-        el('rainEnabled').checked = data.rainEnabled;  // CHANGED
+        el('wifiSsid').value = data.wifiSsid;
+        el('rainEnabled').checked = data.rainEnabled;
         el('paganEnabled').checked = data.paganEnabled;
         showFirmware(data);
         el('paganInfo').innerText = (data.paganNext ? 'Next: ' + data.paganNext : 'Waiting for the time...') + '. Dates: ' + data.paganSource;
@@ -200,9 +200,9 @@ async function fetchConfig() {
             : 'Chance of snow in the next 3 hours: ' + data.snowChance + '%';
         el('rainInfo').innerText = data.rainChance < 0 ? 'Forecast not available yet'
             : 'Chance of rain in the next 3 hours: ' + data.rainChance + '%';
-        el('fullMoonEnabled').checked = data.fullMoonEnabled;  // CHANGED
+        el('fullMoonEnabled').checked = data.fullMoonEnabled;
         el('chimeToHour').value = data.chimeToHour;
-        // CHANGED: live moon angle
+        // Live moon angle
         el('useManualArcAngle').checked = data.useManualArcAngle;
         el('liveAngle').innerText = 'Live moon angle now: ' + data.liveArcAngle + ' degrees';
     } catch(e) { console.error('Error fetching config:', e); }
@@ -224,27 +224,26 @@ async function saveSettings() {
         brightnessDay: parseFloat(document.getElementById('brightnessDay').value),
         brightnessNight: parseFloat(document.getElementById('brightnessNight').value),
         displayTime: document.getElementById('displayTime').checked,
-        // CHANGED: day/night and location settings
-        shootingEnabled: el('shootingEnabled').checked,  // CHANGED
-        chimeEnabled: el('chimeEnabled').checked,  // CHANGED
+        shootingEnabled: el('shootingEnabled').checked,
+        chimeEnabled: el('chimeEnabled').checked,
         chimeFromHour: parseInt(el('chimeFromHour').value),
         chimeToHour: parseInt(el('chimeToHour').value),
-        glowEnabled: el('glowEnabled').checked,  // CHANGED
-        fullMoonEnabled: el('fullMoonEnabled').checked,  // CHANGED
-        datesEnabled: el('datesEnabled').checked,  // CHANGED
+        glowEnabled: el('glowEnabled').checked,
+        fullMoonEnabled: el('fullMoonEnabled').checked,
+        datesEnabled: el('datesEnabled').checked,
         dates: readDates(),
-        rainEnabled: el('rainEnabled').checked,  // CHANGED
+        rainEnabled: el('rainEnabled').checked,
         paganEnabled: el('paganEnabled').checked,
         rainThreshold: parseInt(el('rainThreshold').value),
         rainEveryMinutes: parseInt(el('rainEveryMinutes').value),
         rainSeconds: parseInt(el('rainSeconds').value),
         snowEnabled: el('snowEnabled').checked,
         snowThreshold: parseInt(el('snowThreshold').value),
-        operatingEnabled: el('operatingEnabled').checked,  // CHANGED
+        operatingEnabled: el('operatingEnabled').checked,
         onMinutes: toMinutes(el('onTime').value),
         offMinutes: toMinutes(el('offTime').value),
-        starsEnabled: el('starsEnabled').checked,  // CHANGED
-        useManualArcAngle: el('useManualArcAngle').checked,  // CHANGED
+        starsEnabled: el('starsEnabled').checked,
+        useManualArcAngle: el('useManualArcAngle').checked,
         useManualDayNight: el('useManualDayNight').checked,
         dayStartMinutes: toMinutes(el('dayStart').value),
         nightStartMinutes: toMinutes(el('nightStart').value),
@@ -259,7 +258,7 @@ async function saveSettings() {
         });
         if (res.ok) {
             status.innerText = 'All Settings Saved Successfully!';
-            fetchConfig();  // CHANGED: refresh today's times
+            fetchConfig();  // refresh today's times
             setTimeout(refreshLocal, 6000);  // the time zone is looked up after saving
             setTimeout(() => { status.innerText = ''; }, 3000);
         } else {

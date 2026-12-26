@@ -5,10 +5,10 @@
 #include <string.h>
 #include <time.h>
 
-// CHANGED: moon level relative to the hands (0.0-1.0), lower = dimmer moon
+// Moon level relative to the hands (0.0-1.0), lower = dimmer moon
 const float MOON_LEVEL = 0.5f;
 
-// CHANGED: draws a hand centred on one LED, halfWidth LEDs to each side
+// Draws a hand centred on one LED, halfWidth LEDs to each side
 static void drawHand(RGBColor* ledBuffer, int ledCount, int centre, int halfWidth, RGBColor col) {
     for (int i = -halfWidth; i <= halfWidth; i++) {
         ledBuffer[(centre + i + ledCount) % ledCount] = col;
@@ -25,7 +25,7 @@ RGBColor hexToRgb(const char* hexStr) {
     return color;
 }
 
-void mapTimeToLEDIndices(int hour, float minute,  // CHANGED: fractional minute
+void mapTimeToLEDIndices(int hour, float minute,
                           int ledCount, int &hourLED, int &minuteLED) {
     float h6 = ((hour - 6 + 12) % 12) + minute / 60.0;
     hourLED = (int)round((h6 / 12.0) * ledCount) % ledCount;
@@ -77,7 +77,7 @@ void generateLEDStripBuffer(int hour, float minute, float moonPhase, RGBColor* l
     int activeArcCount = (int)round(illumRatio * ledCount);
 
     if (activeArcCount > 0) {
-        // CHANGED: follow the live moon unless the manual angle is selected
+        // Follow the live moon unless the manual angle is selected
         float targetAngle = config.moonArcAngleOffset;
         time_t now = time(nullptr);
         if (!config.useManualArcAngle && now > 1577836800) {  // only once time has synced
@@ -86,7 +86,7 @@ void generateLEDStripBuffer(int hour, float minute, float moonPhase, RGBColor* l
         int centerIndex = (int)(((targetAngle + 180.0) / 360.0) * ledCount) % ledCount;
         int halfSpan = activeArcCount / 2;
 
-        const int fadeWidth = 35;  // CHANGED: longer fade (was 20), in LEDs at each end
+        const int fadeWidth = 35;  // in LEDs at each end
         for (int i = -halfSpan; i <= halfSpan; i++) {
             int idx = (centerIndex + i + ledCount) % ledCount;
             if (idx < 0) idx = 0;
@@ -94,9 +94,9 @@ void generateLEDStripBuffer(int hour, float minute, float moonPhase, RGBColor* l
             float intensity = 1.0f;
             if (activeArcCount < ledCount && halfSpan - abs(i) < fadeWidth) {
                 intensity = (halfSpan - abs(i)) / (float)fadeWidth;
-                intensity *= intensity;  // CHANGED: curved so the fade looks gradual to the eye
+                intensity *= intensity;  // curved so the fade looks gradual to the eye
             }
-            intensity *= MOON_LEVEL;  // CHANGED: dim the moon so the hands stand out
+            intensity *= MOON_LEVEL;  // dim the moon so the hands stand out
             RGBColor moonCol = hexToRgb(config.colorMoon);
             ledBuffer[idx].r = (uint8_t)(moonCol.r * intensity);
             ledBuffer[idx].g = (uint8_t)(moonCol.g * intensity);
@@ -110,7 +110,7 @@ void generateLEDStripBuffer(int hour, float minute, float moonPhase, RGBColor* l
         RGBColor hRgb = hexToRgb(config.colorHour);
         RGBColor mRgb = hexToRgb(config.colorMinute);
 
-        // CHANGED: both hands are 3 LEDs wide. If they share a position, the
+        // Both hands are 3 LEDs wide. If they share a position, the
         // hour hand widens to 5 so it still shows either side of the minute hand
         drawHand(ledBuffer, ledCount, ih, (ih == im) ? 2 : 1, hRgb);
         drawHand(ledBuffer, ledCount, im, 1, mRgb);

@@ -1,39 +1,38 @@
 #include <WiFi.h>
 #include <ESPAsyncWebServer.h>
 #include <ArduinoJson.h>
-// CHANGED: needed to receive JSON sent by the web page
-#include <AsyncJson.h>
+#include <AsyncJson.h>  // receives the JSON sent by the web page
 #include "PrefsStore.h"
 #include "Settings.h"
 #include "Network.h"
-#include "Weather.h"  // CHANGED
+#include "Weather.h"
 #include "Pagan.h"
 #include "FirmwareUpdate.h"
 #include "Version.h"
-#include "Effects.h"  // CHANGED
-#include "Engine.h"  // CHANGED: for today's day and night times
+#include "Effects.h"
+#include "Engine.h"  // for today's day and night times
 #include <math.h>
 #include <time.h>
 #include "WebInterface.h"
 
 AsyncWebServer server(80);
 bool shouldRestart = false;
-volatile bool factoryReset = false;  // CHANGED: set by the web page
-extern volatile int powerRequest;  // CHANGED: from main.cpp
+volatile bool factoryReset = false;  // set by the web page
+extern volatile int powerRequest;  // Power.cpp
 extern volatile bool clockPower;
-// CHANGED: tells loop() to redraw the LEDs after a save
+// Tells loop() to redraw the LEDs after a save
 volatile bool shouldRedraw = false;
 
 void initWiFi(ConfigSettings &config) {
     if (strlen(config.wifiSsid) > 0) {
         WiFi.mode(WIFI_STA);
         WiFi.begin(config.wifiSsid, config.wifiPassword);
-        // CHANGED: allow 20 seconds, as routers can be slow
+        // Allow 20 seconds, as routers can be slow
         for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) delay(500);
         if (WiFi.status() == WL_CONNECTED) return;
         WiFi.disconnect();
     }
-    // CHANGED: also start the setup network if the saved one can't be joined
+    // No network saved, or it could not be joined
     WiFi.mode(WIFI_AP);
     WiFi.softAP("MoonClock_Setup");
 }
@@ -62,10 +61,9 @@ void initWebServer(ConfigSettings &config) {
         request->send_P(200, "text/html", index_html);
     });
 
-    // CHANGED: a JSON handler replaces the "plain" argument check, which never matched here
+    // The page's Save buttons send their settings here as JSON
     AsyncCallbackJsonWebHandler *updateHandler = new AsyncCallbackJsonWebHandler("/update",
         [&config](AsyncWebServerRequest * request, JsonVariant & json) {
-            // CHANGED: report an error instead of "ok" if the data is not valid
             if (!json.is<JsonObject>()) {
                 request->send(400, "application/json", "{\"status\":\"bad request\"}");
                 return;
@@ -73,11 +71,11 @@ void initWebServer(ConfigSettings &config) {
             JsonObject doc = json.as<JsonObject>();
             applySettingsJson(doc, config);  // checks types and keeps numbers within limits
             saveConfig(config);
-            // CHANGED: restart to join a newly entered network
+            // Restart to join a newly entered network
             if (doc.containsKey("wifiSsid")) shouldRestart = true;
-            shouldRedraw = true;  // CHANGED: update the LEDs straight away
+            shouldRedraw = true;  // update the LEDs straight away
             request->send(200, "application/json", "{\"status\":\"ok\"}");
-        }, 4096);  // CHANGED: the default 1 KB is too small for all the settings
+        }, 4096);  // the default 1 KB is too small for all the settings
     server.addHandler(updateHandler);
 
     server.on("/config", HTTP_GET, [&config](AsyncWebServerRequest * request) {
@@ -128,7 +126,7 @@ void initWebServer(ConfigSettings &config) {
         request->send(200, "application/json", out);
     });
 
-    // CHANGED: test button for effects
+    // Test button for effects
     server.on("/demo", HTTP_POST, [](AsyncWebServerRequest * request) {
         String name = request->hasParam("effect") ? request->getParam("effect")->value() : String("stars");
         if (name.startsWith("pagan")) {  // "pagan0" to "pagan10": one for each PaganKind
@@ -141,7 +139,7 @@ void initWebServer(ConfigSettings &config) {
         request->send(200, "application/json", "{\"status\":\"ok\"}");
     });
 
-    // CHANGED: countdown timer: POST starts or cancels, GET reports time left
+    // Countdown timer: POST starts or cancels, GET reports time left
     server.on("/timer", HTTP_POST, [](AsyncWebServerRequest * request) {
         long minutes = request->hasParam("minutes") ? request->getParam("minutes")->value().toInt() : 0;
         setTimer(constrain(minutes, 0L, 180L) * 60);
@@ -164,7 +162,7 @@ void initWebServer(ConfigSettings &config) {
         request->send(200, "text/plain", "Surprise playing!");
     });
 
-    // CHANGED: manual on/off button
+    // Manual on/off button
     server.on("/power", HTTP_POST, [](AsyncWebServerRequest * request) {
         String state = request->hasParam("state") ? request->getParam("state")->value() : String("toggle");
         powerRequest = state == "on" ? 1 : state == "off" ? 0 : (clockPower ? 0 : 1);

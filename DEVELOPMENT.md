@@ -8,7 +8,9 @@
 | `firmware/src/` | The clock itself: `main.cpp` (start-up and the main loop), `ClockRender.cpp` (works out the clock picture and fades), `Power.cpp` (operating hours and the on/off button), `Timezone.cpp`, `StatusLight.cpp` (start-up lights, Wi-Fi status, IP number), `Effects.cpp` (picks which effect to show and handles the test buttons), one `Effect<Name>.cpp` file for each effect (`EffectStars`, `EffectChime`, `EffectGlow`, `EffectFullMoon`, `EffectTimer`, `EffectShows` for dates, rain and the birthday, `EffectPagan` for the pagan days), `PaganDates.cpp` (collects solstice and equinox dates from the internet), `Network.cpp` (Wi-Fi and the web server), `Weather.cpp`. |
 | `firmware/include/` | Headers for `src`, `PrefsStore.h` (saves settings in flash) and `WebInterface.h`, which is **made automatically from `web/` - do not edit it**. |
 | `web/` | The control page: `index.html` (layout and text), `style.css` (look), `app.js` (what the buttons do). You can open `index.html` in a browser to see the layout. |
-| `tools/` | `gen_pagan_table.py` (works out the pagan dates, needs `pip install astronomy-engine`), `build_web.py` (turns `web/` into `WebInterface.h` before each build), `check_web.py` (checks the page against the settings table), `pio_hide_paths.py` (keeps this computer's folder names out of the program). |
+| `tools/` | `gen_pagan_table.py` (works out the pagan dates, needs `pip install astronomy-engine`), `build_web.py` (turns `web/` into `WebInterface.h` before each build), `check_web.py` (checks the page against the settings table), `pio_hide_paths.py` (keeps this computer's folder names out of the program), `make_release.py` (makes the installer files, see below), `booklet/` (the source of the user booklet). |
+| `docs/` | What people download: the installer page, the firmware files and the user booklet. |
+| `planning/` | `REFACTORING_PLAN.md` is current. The other documents describe the first version and are kept as history. |
 | `firmware/test/` | Tests that run on a computer. **Each test goes in its own folder** named `test_something`, with a `test_main.cpp` inside. A `.cpp` file sitting directly in `firmware/test` is added to *every* test and will break them. |
 
 ## Running the tests
@@ -16,12 +18,18 @@
 `pio test -e native`
 
 This needs a C++ compiler on your computer (on Windows, MinGW). It does not need the board.
-Run the tests before every upload. They check the moon and sun maths, the brightness ramp,
-hand positions and the drawing of the ring.
+Run the tests before every upload:
 
-The tests of saving, loading and moving old settings (`test_settings`) were taken out for now:
-they crashed on Windows before running anything, and the cause was never found. They can be
-written again later.
+| Tests | What they check |
+|---|---|
+| `test_logic` | Moon and sun maths, the brightness ramp, time helpers, hand positions, drawing the ring, Wi-Fi status and the snow chance |
+| `test_engine` | The whole picture for a given time and moon |
+| `test_settings` | Saving, loading, limits, and moving settings from old versions |
+| `test_pagan` | The pagan dates, time zones and moon nights |
+| `test_update` | Which update files are accepted, and the password lock |
+
+GitHub also runs the tests, `check_web.py` and the firmware build after every push
+(`.github/workflows/checks.yml`). The results are on the repository's Actions tab.
 
 ## Adding a setting
 
@@ -102,6 +110,7 @@ How it works in the code:
 ### Making a release
 
 1. Change the version in `firmware/include/Version.h` and the text "Version x.y.z" in `web/index.html` (`python tools/check_web.py` checks they agree).
+   Change `VERSION` in `tools/booklet/booklet.html` too, then print that page to `docs/Moon_Clock_Booklet.pdf` from Chrome.
 2. `pio run` (builds the program; the web page is rebuilt first).
 3. `python tools/make_release.py` writes the `docs/` folder: the installer page, `manifest.json`, and the files in `firmware/`.
 4. Publish `docs/` (below). Tell people the page address. For a clock that is already running, they download `MoonClock-update.bin` from that page and use the clock's Firmware Update card.
