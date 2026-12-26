@@ -2,6 +2,7 @@ import os
 
 required_dirs = [
     'docs',
+    'planning',
     'simulator',
     'firmware/src',
     'firmware/include',
@@ -13,9 +14,9 @@ required_dirs = [
 
 required_files = [
     'README.MD',
-    'docs/DEVELOPMENT_PLAN.md',
-    'docs/DICTIONARY.md',
-    'docs/REQUIREMENTS_AND_CLARIFICATIONS.md'
+    'planning/DEVELOPMENT_PLAN.md',
+    'planning/DICTIONARY.md',
+    'planning/REQUIREMENTS_AND_CLARIFICATIONS.md'
 ]
 
 def check_project_structure():
