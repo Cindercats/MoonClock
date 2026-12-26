@@ -6,10 +6,49 @@
 #include "Settings.h"
 #include "Precip.h"
 #include "Pagan.h"
+#include "WifiStatus.h"
 #include <stdlib.h>
 
 void setUp(void) {}
 void tearDown(void) {}
+
+// --- what the ring shows as Wi-Fi comes and goes ----------------------------
+
+// connected at 1 s with the IP number 147, number gone after 5 s, then the clock drawn
+static WifiStatus runningClock() {
+    WifiStatus s;
+    s.update(true, 147, 1000, 5000);
+    s.update(true, 147, 7000, 5000);
+    s.clockDrawn = true;
+    return s;
+}
+
+void test_wifi_startUp() {
+    WifiStatus s;
+    TEST_ASSERT_EQUAL_INT(VIEW_WAITING, s.update(false, -1, 0, 5000));
+    TEST_ASSERT_EQUAL_INT(VIEW_NUMBER, s.update(true, 147, 1000, 5000));
+    TEST_ASSERT_EQUAL_INT(VIEW_NUMBER, s.update(true, 147, 6000, 5000));
+    TEST_ASSERT_EQUAL_INT(VIEW_CLOCK, s.update(true, 147, 6001, 5000));
+    // lost before the time was known: wait again, then show the number again
+    TEST_ASSERT_EQUAL_INT(VIEW_WAITING, s.update(false, -1, 7000, 5000));
+    TEST_ASSERT_EQUAL_INT(VIEW_NUMBER, s.update(true, 147, 8000, 5000));
+}
+
+void test_wifi_dropoutKeepsTheClockRunning() {
+    WifiStatus s = runningClock();
+    TEST_ASSERT_EQUAL_INT(VIEW_CLOCK, s.update(false, -1, 8000, 5000));
+    TEST_ASSERT_EQUAL_INT(VIEW_CLOCK, s.update(false, -1, 90000000, 5000));  // a day later
+    TEST_ASSERT_EQUAL_INT(VIEW_CLOCK, s.update(true, 147, 90001000, 5000));  // back, same address
+}
+
+void test_wifi_newAddressIsShown() {
+    WifiStatus s = runningClock();
+    s.update(false, -1, 8000, 5000);
+    TEST_ASSERT_EQUAL_INT(VIEW_NUMBER, s.update(true, 52, 9000, 5000));
+    TEST_ASSERT_EQUAL_INT(VIEW_NUMBER, s.update(false, -1, 10000, 5000));    // lost again part-way
+    TEST_ASSERT_EQUAL_INT(VIEW_CLOCK, s.update(false, -1, 14001, 5000));
+    TEST_ASSERT_EQUAL_INT(VIEW_CLOCK, s.update(true, 52, 15000, 5000));
+}
 
 // --- the full moon night ---------------------------------------------------
 
@@ -413,6 +452,9 @@ int main(int, char **) {
     RUN_TEST(test_moonArc_halfMoonLightsAboutHalfTheRing);
     RUN_TEST(test_hands_areThreeLedsWideAndTheHourHandShowsEitherSideWhenTheyMeet);
     RUN_TEST(test_specialDate_everyYearOrOneYear);
+    RUN_TEST(test_wifi_startUp);
+    RUN_TEST(test_wifi_dropoutKeepsTheClockRunning);
+    RUN_TEST(test_wifi_newAddressIsShown);
     RUN_TEST(test_fullMoonTime_agreesWithTheTable);
     RUN_TEST(test_fullMoonNight_earlyMorning);
     RUN_TEST(test_fullMoonNight_evening);

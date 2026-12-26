@@ -1,16 +1,13 @@
 #include <WiFi.h>
 #include "ClockParts.h"
 #include "Version.h"
+#include "WifiStatus.h"
 
-// Status light state tracking
-static unsigned long statusStartTime = 0;   // when status sequence began
-static bool statusSequenceStarted = false;  // whether status tracking has started
+static WifiStatus wifiStatus;           // decides what the ring shows (WifiStatus.h)
+static RingView view = VIEW_WAITING;
 
-void statusLightStart() { statusStartTime = millis(); }
-
-bool statusNumberDone() {
-    return statusSequenceStarted && millis() - statusStartTime > IP_DISPLAY_MS;
-}
+bool clockMayDraw() { return view == VIEW_CLOCK; }
+void clockWasDrawn() { wifiStatus.clockDrawn = true; }
 
 #if TEST_UPDATE_BUILD
 // The TEST UPDATE start-up: a green snake running anticlockwise, then two green
@@ -80,52 +77,43 @@ static void showIpNumber() {
     FastLED.show();
 }
 
+// The Wi-Fi library reconnects by itself after most dropouts, but not all. This tries
+// again every minute, so a clock that carries on running does not stay offline.
+static void keepTrying(bool connected, unsigned long now) {
+    static unsigned long lastTry = 0;
+    if (connected || !wifiStatus.clockDrawn || WiFi.getMode() != WIFI_STA) {
+        lastTry = now;
+    } else if (now - lastTry >= 60000UL) {
+        lastTry = now;
+        WiFi.reconnect();
+    }
+}
+
 void updateStatusLight() {
     unsigned long now = millis();
     bool connected = (WiFi.status() == WL_CONNECTED);
-    // CHANGED: amber also flashes while the setup network is running
-    bool inAP = (WiFi.getMode() == WIFI_AP) || (WiFi.status() == WL_NO_SSID_AVAIL);
+    keepTrying(connected, now);
 
-    // CHANGED: true while the IP number is on screen
-    static bool ipShowing = false;
+    RingView before = view;
+    view = wifiStatus.update(connected, connected ? WiFi.localIP()[3] : -1, now, IP_DISPLAY_MS);
+    if (view == VIEW_NUMBER && before != VIEW_NUMBER) showIpNumber();
+    if (view == VIEW_CLOCK && before == VIEW_NUMBER) {
+        // clear the number and ask for the clock to be redrawn
+        FastLED.clear();
+        FastLED.show();
+        shouldRedraw = true;
+    }
+    if (view != VIEW_WAITING) return;
 
-    if (connected) {
-        if (!statusSequenceStarted) {
-            statusSequenceStarted = true;
-            statusStartTime = now;
-            // CHANGED: show the IP number instead of the green light
-            showIpNumber();
-            ipShowing = true;
-        }
-        if (ipShowing && now - statusStartTime > IP_DISPLAY_MS) {
-            // CHANGED: clear the number and ask for the clock to be redrawn
-            ipShowing = false;
-            FastLED.clear();
-            FastLED.show();
-            shouldRedraw = true;
-        }
-        return;
-    } else if (inAP) {
-        static unsigned long lastAmberToggle = 0;
-        if (now - lastAmberToggle > 200) {
-            lastAmberToggle = now;
-            static bool amberState = true;
-            amberState = !amberState;
-            // CHANGED: amber now goes through the colour remap
-            leds[0] = amberState ? remapColorWW(255, 165, 0) : CRGB::Black;
-            FastLED.show();
-        }
-        statusSequenceStarted = false;
-    } else {
-        static unsigned long lastConnectToggle = 0;
-        if (now - lastConnectToggle > 200) {
-            lastConnectToggle = now;
-            static bool greenState = true;
-            greenState = !greenState;
-            // CHANGED: blinking green now goes through the colour remap
-            leds[0] = greenState ? remapColorWW(0, 128, 0) : CRGB::Black;
-            FastLED.show();
-        }
-        statusSequenceStarted = false;
+    // Flash the first LED: amber in setup mode or if the network cannot be found, green
+    // while joining it
+    static unsigned long lastToggle = 0;
+    static bool lit = true;
+    if (now - lastToggle > 200) {
+        lastToggle = now;
+        lit = !lit;
+        bool amber = (WiFi.getMode() == WIFI_AP) || (WiFi.status() == WL_NO_SSID_AVAIL);
+        leds[0] = !lit ? CRGB(CRGB::Black) : amber ? remapColorWW(255, 165, 0) : remapColorWW(0, 128, 0);
+        FastLED.show();
     }
 }

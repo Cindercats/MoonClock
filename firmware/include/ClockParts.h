@@ -41,8 +41,8 @@ bool renderMoonClock();                // false if it needs the real time and it
 
 // StatusLight.cpp
 void snakeTest();
-void statusLightStart();               // call once the clock is starting
 void updateStatusLight();
-bool statusNumberDone();               // true once the IP number has been on screen long enough
+bool clockMayDraw();                   // false while waiting for the first connection or showing the IP number
+void clockWasDrawn();                  // the time is known, so the clock no longer needs Wi-Fi
 
 #endif

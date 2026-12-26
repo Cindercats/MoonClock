@@ -6,6 +6,7 @@
 #include "Precip.h"
 
 const unsigned long REFRESH_MS = 15UL * 60UL * 1000UL;  // CHANGED: every 15 minutes, so clock changes are picked up promptly
+const unsigned long EXPIRE_MS = 60UL * 60UL * 1000UL;   // with no Wi-Fi, stop using a forecast this old
 const unsigned long RETRY_MS = 60UL * 1000UL;           // after a failure
 
 static volatile int chance = -1;
@@ -85,6 +86,7 @@ static void weatherTask(void *param) {
                 snow = -1;
             }
         }
+        if (WiFi.status() != WL_CONNECTED && millis() - last >= EXPIRE_MS) { chance = -1; snow = -1; }
         vTaskDelay(pdMS_TO_TICKS(2000));
     }
 }
