@@ -13,7 +13,7 @@
 //
 // Every function takes the lock for a moment only. Do not call one from inside changeSettings.
 
-enum Request { ASK_POWER, ASK_TIMER, ASK_DEMO, ASK_RESTART, ASK_RESET, REQUEST_COUNT };
+enum Request { ASK_POWER, ASK_TIMER, ASK_TEST, ASK_RESTART, ASK_RESET, REQUEST_COUNT };
 
 // What the main loop collected. If something was asked twice, the last one counts.
 struct Requests {

@@ -3,8 +3,8 @@
 Reviewed on 26 December 2026 at version 0.24.2: the firmware, web page, tools and tests. The
 findings come from reading the code, plus compiler warnings and a few calculations. None has been reproduced on a clock.
 
-**Progress:** steps 1 to 4 are done. In step 1, S1, S4, S5, S6 and the factory reset part of S3 are fixed. They were checked on a computer
-with stand-ins for the hardware, comparing the old and new code, and still need checking on a clock.
+**Progress:** steps 1 to 5 are done. In step 1, S1, S4, S5, S6 and the factory reset part of S3 are fixed. They were checked on a computer
+with stand-ins for the hardware, comparing the old and new code. Version 0.24.5 (steps 1 to 4) has been installed on a clock and appears to work correctly. Step 5 (0.24.6) has not been on a clock yet.
 
 ## Overall
 
@@ -91,12 +91,16 @@ so a later problem can be traced to one kind of change.
   differ: effects tested while manual time is on now leave the displayed hands visible instead of the real time's, and
   nightfall is noticed up to a second sooner.
 
-### Step 5: make every effect the same shape (R7, R9, R10)
+### Step 5: make every effect the same shape (done: R7, R9, R10 and the rest of R4)
 - Each effect gets the same small set of functions: is it due, start, draw, stop.
 - One table lists the effects in priority order with their web test names. `updateEffects` becomes a short loop over it.
-- Split `EffectShows.cpp` into dates, New Year, rain and snow, and birthday.
-- Only one place calls `FastLED.show`.
-- Move one effect at a time, starting with the simplest (Full Moon Shimmer).
+- `EffectShows.cpp` is split into dates and Christmas, New Year, rain and snow, and birthday.
+- Only one place calls `FastLED.show` for the effects.
+- `check_web.py` checks that every test button names an effect.
+- Checked by recording 72 scenes at 60, 120, 198 and 255 LEDs before and after. All match except when a test or timer
+  interrupts at night: stars already showing are now cleared, the next shooting star keeps its time after a test, and
+  the clock returns one frame (0.03 seconds) later after an effect.
+- Also different: an unknown test name is refused instead of showing stars, and a show no longer cuts into a chime.
 
 ### Step 6: web page and access (S3, R6)
 - `app.js` loads and saves from one list of settings.

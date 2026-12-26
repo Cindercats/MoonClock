@@ -1,171 +1,127 @@
 #include "EffectParts.h"
-#include "Pagan.h"
 
-// The effects themselves are in the Effect*.cpp files. This file decides which one
-// is shown, handles the web page's test buttons, and draws them over the clock.
+// Decides which effects are shown. The effects themselves are in the Effect*.cpp files.
 
-const unsigned long DEMO_MS = 15000;      // length of the web page test
+// Every effect, most important first. Layers are drawn in this order, so later ones are on top.
+static const Effect *const effects[] = {
+    &timerEffect,
+    &newYearEffect, &birthdayEffect, &datesEffect, &christmasEffect, &snowEffect, &rainEffect, &paganEffect,
+    &chimeEffect,
+    &fullMoonEffect, &glowEffect, &starsEffect, &shootingEffect,
+};
+const int EFFECT_COUNT = sizeof(effects) / sizeof(effects[0]);
+
 const unsigned long FRAME_MS = 30;        // time between animation frames
+const int MAX_OPTIONS = 100;              // a test is passed on as effect number * this + option
 
-static int demoRequested = 0;    // which effect to test
+static const Effect *playing = nullptr;   // the one that has the ring, or a layer being tested
+static Play play;
+static int testRequested = -1;
+static bool covered = false;              // something has been drawn over the clock
 
-void requestDemo(int effect) { demoRequested = effect; }
+int findEffectTest(const char *name) {
+    for (int i = 0; i < EFFECT_COUNT; i++) {
+        size_t length = strlen(effects[i]->name);
+        if (strncmp(name, effects[i]->name, length) != 0) continue;
+        const char *rest = name + length;  // nothing, or the number of an option
+        if (strspn(rest, "0123456789") == strlen(rest) && strlen(rest) <= 2) return i * MAX_OPTIONS + atoi(rest);
+    }
+    return -1;
+}
 
-bool ringBusy() { return timerActive() || showActive(); }
+void requestEffectTest(int test) { testRequested = test; }
+
+bool ringBusy() {
+    return timerWaiting() || (playing && (playing->role == ROLE_URGENT || playing->role == ROLE_SHOW));
+}
+
+static void finish() {
+    if (playing && playing->stop) playing->stop();
+    playing = nullptr;
+}
+
+static void stopLayers() {
+    for (const Effect *e : effects) {
+        if (e->role == ROLE_LAYER && e->stop) e->stop();
+    }
+}
+
+static void begin(const Effect *e, const Frame &f, bool test, int option) {
+    finish();
+    playing = e;
+    play = Play();
+    play.start = f.now;
+    play.test = test;
+    play.option = option;
+    if (e->role == ROLE_LAYER) play.length = LAYER_TEST_MS;
+    if (e->start) e->start(f, play);
+}
+
+// Starts whatever should have the ring now, if anything
+static void choose(const Frame &f) {
+    for (const Effect *e : effects) {
+        if (e->role == ROLE_URGENT && e->due(f)) {
+            stopLayers();
+            begin(e, f, false, 0);
+        }
+    }
+    int test = testRequested;
+    testRequested = -1;
+    if (playing && playing->role == ROLE_URGENT) return;  // and a test cannot interrupt it
+
+    if (test >= 0 && test < EFFECT_COUNT * MAX_OPTIONS) {
+        stopLayers();
+        begin(effects[test / MAX_OPTIONS], f, true, test % MAX_OPTIONS);
+    }
+    for (const Effect *e : effects) {
+        if (playing) return;
+        if (e->role != ROLE_LAYER && e->due(f)) begin(e, f, false, 0);
+    }
+}
+
+// Draws every layer that is due over the clock. Returns false if there are none.
+static bool drawLayers(const Frame &f) {
+    bool due[EFFECT_COUNT], any = false;
+    for (int i = 0; i < EFFECT_COUNT; i++) {
+        due[i] = effects[i]->role == ROLE_LAYER && effects[i]->due(f);
+        any = any || due[i];
+    }
+    if (!any) return false;
+    f.startFromClock();
+    const Play untimed;  // layers last for as long as they are due
+    for (int i = 0; i < EFFECT_COUNT; i++) {
+        if (due[i]) effects[i]->draw(f, untimed);
+    }
+    return true;
+}
 
 // Draws the effects over the clock frame it is given. Returns true if it
 // drew and showed a frame; false means the caller should show the plain clock.
 // force skips the frame timer, so the clock can redraw its minute change with
 // the effects still showing on top
 bool updateEffects(CRGB *leds, const CRGB *clockFrame, const ConfigSettings &config, bool force) {
-    static unsigned long lastFrame = 0, demoStart = 0;
-    static int demo = 0;  // effect being tested, 0 = none
-    static bool drawing = false;
-    static unsigned long nextMeteor = 0;
-    static int demoMeteors = 0;
+    static unsigned long lastFrame = 0;
     unsigned long now = millis();
     if (!force && now - lastFrame < FRAME_MS) return false;
     lastFrame = now;
     const Frame f(leds, clockFrame, config, now);
 
-    if (demoRequested == EFFECT_TIMER) {
-        demoRequested = 0;
-        startTimerTest(now);
-    }
-    applyTimerRequest(now);
-    if (timerRunning()) {  // the timer takes over the ring
-        demo = 0;
-        demoRequested = 0;
-        stopChime();
-        stopShow();
-        stopMeteor();
-        drawing = true;   // so the clock is put back afterwards
-        drawTimer(f);
-        return true;
-    }
-
-    if (demoRequested == EFFECT_RAIN || demoRequested == EFFECT_SNOW) {
-        if (demoRequested == EFFECT_SNOW) startSnowTest(f);
-        else startRainTest(f);
-        demoRequested = 0;
-        demo = 0;
-        stopChime();
-        stopMeteor();
-    }
-
-    // Test buttons for the pagan days
-    if (demoRequested >= EFFECT_PAGAN_TEST && demoRequested < EFFECT_PAGAN_TEST + PAGAN_KIND_COUNT) {
-        startPaganTest(demoRequested - EFFECT_PAGAN_TEST, now);
-        demoRequested = 0;
-        demo = 0;
-        stopChime();
-        stopMeteor();
-    }
-
-    // Test buttons for the date celebrations
-    if (demoRequested == EFFECT_DATES || demoRequested == EFFECT_XMAS || demoRequested == EFFECT_NEWYEAR ||
-        demoRequested == EFFECT_BIRTHDAY) {
-        startDateTest(demoRequested, f);
-        demoRequested = 0;
-        demo = 0;
-        stopChime();
-        stopMeteor();
-    }
-    if (demoRequested) stopShow();
-    if (!demo) checkDates(f);
-    if (!demo) checkRain(f);
-    if (!demo) checkPagan(f);
-    if (showActive()) {
-        drawing = true;
-        return updateShow(f);
-    }
-
-    if (demoRequested == EFFECT_CHIME) {
-        demoRequested = 0;
-        demo = 0;
-        stopMeteor();
-        startChime(f.when.local.tm_hour, now);
-    }
-    if (demoRequested) {
-        stopChime();
-        demo = demoRequested;
-        demoRequested = 0;
-        demoStart = now;
-        demoMeteors = 0;
-        stopMeteor();
-        clearStars();
-    }
-    if (demo && now - demoStart > DEMO_MS) {
-        demo = 0;
-        stopMeteor();
-        clearStars();
-    }
-
-    // The chime takes over the ring until it has finished
-    if (!demo) checkChime(f);
-    if (chimeActive()) {
-        drawChime(f);
-        return true;
-    }
-
-    bool allowed = f.night && config.brightnessNight > 0;
-    bool starsOn = demo ? demo == EFFECT_STARS : allowed && (config.effectFlags & EFFECT_STARS);
-    bool meteorsOn = demo ? demo == EFFECT_SHOOTING : allowed && (config.effectFlags & EFFECT_SHOOTING);
-
-    // Decide when the next shooting star appears
-    if (demo == EFFECT_SHOOTING) {
-        if (!meteorActive() && now - demoStart >= demoMeteors * 3000UL) {
-            launchMeteor(now, f.count);
-            demoMeteors++;
+    choose(f);
+    if (playing) {
+        if (playing->role == ROLE_LAYER) f.startFromClock();  // a layer being tested
+        if (play.age(f) >= play.length || !playing->draw(f, play)) {
+            finish();
+            return false;  // the next frame puts the clock back
         }
-    } else if (meteorsOn) {
-        if (!nextMeteor || (long)(now - nextMeteor) >= 0) {
-            if (nextMeteor) launchMeteor(now, f.count);
-            // every 2 to 8 minutes, or 20 to 90 seconds during a shower
-            nextMeteor = now + (isMeteorShower(f) ? random(20000, 90000) : random(120000, 480000));
-        }
+        covered = true;
+    } else if (drawLayers(f)) {
+        covered = true;
     } else {
-        nextMeteor = 0;
-        stopMeteor();
+        if (!covered) return false;
+        covered = false;
+        stopLayers();
+        f.startFromClock();  // put the plain clock back
     }
-
-    // Sunrise and sunset glow
-    float glow = 0;
-    bool dusk = false;
-    if (demo == EFFECT_GLOW) {
-        // test: the dawn glow, then the dusk glow
-        unsigned long half = DEMO_MS / 2, age = now - demoStart;
-        dusk = age >= half;
-        float wave = sinf(PI * (age % half) / (float)half);
-        glow = wave * wave;
-    } else if (!demo && (config.effectFlags & EFFECT_GLOW)) {
-        glow = glowLevel(f, dusk);
-    }
-
-    bool moonOn = demo ? demo == EFFECT_FULLMOON
-                       : f.night && f.fullMoon && (config.effectFlags & EFFECT_FULLMOON);
-
-    // With nothing to animate, leave the plain clock
-    if (!starsOn && !meteorActive() && !demo && glow <= 0 && !moonOn) {
-        bool restored = drawing;
-        if (drawing) {  // put the plain clock back
-            drawing = false;
-            clearStars();
-            f.startFromClock();
-            FastLED.show();
-        }
-        return restored;
-    }
-    drawing = true;
-
-    // A test uses a dark ring so the effect can be seen at any time or phase
-    if (demo == EFFECT_STARS || demo == EFFECT_SHOOTING) fill_solid(leds, NUM_LEDS, CRGB::Black);
-    else f.startFromClock();
-    if (moonOn) drawFullMoon(f, demo == EFFECT_FULLMOON);
-    if (glow > 0) drawGlow(f, glow, dusk);
-
-    if (starsOn) drawStars(f, demo != 0);
-    if (meteorActive()) drawMeteor(f, demo != 0);
     FastLED.show();
     return true;
 }

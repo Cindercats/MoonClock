@@ -126,13 +126,12 @@ void initWebServer() {
     // Test button for effects
     server.on("/demo", HTTP_POST, [](AsyncWebServerRequest * request) {
         String name = request->hasParam("effect") ? request->getParam("effect")->value() : String("stars");
-        if (name.startsWith("pagan")) {  // "pagan0" to "pagan10": one for each PaganKind
-            int kind = constrain(name.substring(5).toInt(), 0, PAGAN_KIND_COUNT - 1);
-            inbox.ask(ASK_DEMO, EFFECT_PAGAN_TEST + kind);
-            request->send(200, "application/json", "{\"status\":\"ok\"}");
+        int test = findEffectTest(name.c_str());
+        if (test < 0) {
+            request->send(400, "application/json", "{\"status\":\"unknown effect\"}");
             return;
         }
-        inbox.ask(ASK_DEMO, name == "rain" ? EFFECT_RAIN : name == "snow" ? EFFECT_SNOW : name == "dates" ? EFFECT_DATES : name == "xmas" ? EFFECT_XMAS : name == "newyear" ? EFFECT_NEWYEAR : name == "timer" ? EFFECT_TIMER : name == "fullmoon" ? EFFECT_FULLMOON : name == "glow" ? EFFECT_GLOW : name == "chime" ? EFFECT_CHIME : name == "shooting" ? EFFECT_SHOOTING : EFFECT_STARS);
+        inbox.ask(ASK_TEST, test);
         request->send(200, "application/json", "{\"status\":\"ok\"}");
     });
 
@@ -155,7 +154,7 @@ void initWebServer() {
 
     // A hidden address (not on the web page) that previews the surprise
     server.on("/birthday", HTTP_GET, [](AsyncWebServerRequest * request) {
-        inbox.ask(ASK_DEMO, EFFECT_BIRTHDAY);
+        inbox.ask(ASK_TEST, findEffectTest("birthday"));
         request->send(200, "text/plain", "Surprise playing!");
     });
 

@@ -75,7 +75,7 @@ void test_theLastRequestCounts() {
     TEST_ASSERT_TRUE(requests.asked[ASK_TIMER]);     // a cancel is a request too
     TEST_ASSERT_EQUAL_INT(0, requests.value[ASK_TIMER]);
     TEST_ASSERT_EQUAL_INT(1, requests.value[ASK_POWER]);
-    TEST_ASSERT_FALSE(requests.asked[ASK_DEMO]);
+    TEST_ASSERT_FALSE(requests.asked[ASK_TEST]);
     inbox.collect(config, requests);
     TEST_ASSERT_FALSE(requests.asked[ASK_TIMER]);    // only once
 }

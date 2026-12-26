@@ -2,10 +2,9 @@
 
 // --- Countdown timer ---
 const unsigned long FLASH_MS = 10000;          // how long to flash at the end
-static long timerRequest = -1;        // seconds asked for, -1 = nothing new
+static long timerRequest = -1;        // seconds asked for, 0 = cancel, -1 = nothing new
 static unsigned long countdownStart = 0;
 static unsigned long timerMs = 0;     // 0 = no timer
-static unsigned long flashMs = FLASH_MS;
 
 void setTimer(long seconds) { timerRequest = seconds; }
 
@@ -15,31 +14,24 @@ long timerRemaining() {
     return (timerMs && age < timerMs) ? (timerMs - age + 999) / 1000 : 0;
 }
 
-bool timerActive() { return timerMs != 0 || timerRequest > 0; }
-bool timerRunning() { return timerMs != 0; }
+bool timerWaiting() { return timerRequest > 0; }
 
-// A test is a 12 second timer with a short flash, and never replaces a real one
-void startTimerTest(unsigned long now) {
-    if (!timerActive()) {
-        countdownStart = now;
-        flashMs = 3000;
-        timerMs = 12000;
-    }
+static bool due(const Frame &) { return timerWaiting(); }
+
+// A test is a 12 second timer with a short flash
+static void start(const Frame &f, Play &play) {
+    countdownStart = f.now;
+    timerMs = play.test ? 12000 : timerRequest * 1000UL;
+    play.length = timerMs + (play.test ? 3000 : FLASH_MS);
+    timerRequest = -1;
 }
 
-// Starts (or cancels, with 0) a timer the web page asked for
-void applyTimerRequest(unsigned long now) {
-    if (timerRequest >= 0) {
-        countdownStart = now;
-        flashMs = FLASH_MS;
-        timerMs = timerRequest * 1000UL;
-        timerRequest = -1;
-    }
-}
+static void stop() { timerMs = 0; }
 
 // The ring empties clockwise from the top: green, then amber, then red
-void drawTimer(const Frame &f) {
-    unsigned long age = f.now - countdownStart;
+static bool draw(const Frame &f, const Play &play) {
+    if (timerRequest == 0) return false;  // cancelled
+    unsigned long age = play.age(f);
     fill_solid(f.leds, NUM_LEDS, CRGB::Black);
     if (age < timerMs) {
         float left = 1.0f - age / (float)timerMs;
@@ -48,12 +40,10 @@ void drawTimer(const Frame &f) {
                     : left > 0.2f ? remapColorWW(100, 60, 0)
                     : remapColorWW(100, 0, 0);
         for (int p = f.count - lit; p < f.count; p++) f.leds[(f.count / 2 + p) % f.count] = colour;
-    } else if (age < timerMs + flashMs) {
-        if (((age - timerMs) / 500) % 2 == 0) {
-            for (int i = 0; i < f.count; i++) f.leds[i] = remapColorWW(120, 0, 0);
-        }
-    } else {
-        timerMs = 0;  // finished
+    } else if (((age - timerMs) / 500) % 2 == 0) {  // flash
+        for (int i = 0; i < f.count; i++) f.leds[i] = remapColorWW(120, 0, 0);
     }
-    FastLED.show();
+    return true;
 }
+
+const Effect timerEffect = { "timer", ROLE_URGENT, due, start, draw, stop };

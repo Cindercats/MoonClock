@@ -1,9 +1,8 @@
 #ifndef EFFECT_PARTS_H
 #define EFFECT_PARTS_H
 
-// What the effect files share. Each effect lives in its own file; Effects.cpp
-// decides which one is drawn. To add an effect: write its file, declare its
-// functions here, and give it a place in updateEffects (Effects.cpp).
+// What the effect files share. Every effect has the same shape, described by an Effect
+// below, and lives in its own file. Effects.cpp lists them and decides which are drawn.
 
 #include <Arduino.h>
 #include <time.h>
@@ -38,52 +37,47 @@ private:
     float brightnessAt(int minutes, int dayStart, int nightStart) const;
 };
 
-// --- EffectStars.cpp: twinkling stars and shooting stars ---
-void clearStars();
-void drawStars(const Frame &f, bool demo);
-bool isMeteorShower(const Frame &f);
-void launchMeteor(unsigned long now, int count);
-void stopMeteor();
-bool meteorActive();
-void drawMeteor(const Frame &f, bool demo);
+// --- One showing of an effect ---
+struct Play {
+    unsigned long start = 0;   // when it began, in millis()
+    unsigned long length = 0;  // how long it lasts, in milliseconds
+    bool test = false;         // started by a test button
+    int option = 0;            // the number after the test's name, such as 3 for "pagan3"
+    unsigned long age(const Frame &f) const { return f.now - start; }
+};
 
-// --- EffectChime.cpp: hourly chime ---
-void startChime(int hour, unsigned long now);
-void stopChime();
-bool chimeActive();
-void checkChime(const Frame &f);
-void drawChime(const Frame &f);
+enum Role {
+    ROLE_URGENT,  // takes over from anything else
+    ROLE_SHOW,    // waits for its turn. The clock does not change its picture until it is over
+    ROLE_GUEST,   // waits for its turn, but the clock keeps moving underneath
+    ROLE_LAYER    // drawn over the clock for as long as it is due, together with other layers
+};
 
-// --- EffectGlow.cpp: sunrise and sunset glow ---
-float glowLevel(const Frame &f, bool &dusk);
-void drawGlow(const Frame &f, float level, bool dusk);
+struct Effect {
+    const char *name;                             // for the web page's test button
+    Role role;
+    bool (*due)(const Frame &f);                  // should it play by itself now? Not asked during a test
+    void (*start)(const Frame &f, Play &play);    // sets play.length. A layer needs it only to prepare a test
+    bool (*draw)(const Frame &f, const Play &play);  // draws one frame. false = finished early
+    void (*stop)();                               // forgets anything still moving. May be nullptr
+};
 
-// --- EffectFullMoon.cpp: full moon shimmer ---
-bool isFullMoon(const ConfigSettings &config);
-void drawFullMoon(const Frame &f, bool test);
+const unsigned long LAYER_TEST_MS = 15000;        // how long a layer's test lasts
 
-// --- EffectTimer.cpp: countdown timer ---
-void startTimerTest(unsigned long now);       // the web page's 12 second test
-void applyTimerRequest(unsigned long now);    // starts or cancels a timer the web page asked for
-bool timerRunning();
-bool timerActive();   // running, or one is about to start
-void drawTimer(const Frame &f);
+// Each is at the end of the file named here
+extern const Effect timerEffect;                  // EffectTimer.cpp
+extern const Effect newYearEffect;                // EffectNewYear.cpp
+extern const Effect birthdayEffect;               // EffectBirthday.cpp
+extern const Effect datesEffect, christmasEffect; // EffectDates.cpp
+extern const Effect snowEffect, rainEffect;       // EffectRain.cpp
+extern const Effect paganEffect;                  // EffectPagan.cpp
+extern const Effect chimeEffect;                  // EffectChime.cpp
+extern const Effect fullMoonEffect;               // EffectFullMoon.cpp
+extern const Effect glowEffect;                   // EffectGlow.cpp
+extern const Effect starsEffect, shootingEffect;  // EffectStars.cpp
 
-// --- EffectShows.cpp: celebrations (dates, Christmas, New Year, birthday) and rain ---
-bool showActive();
-void stopShow();
-void startShow(int type, unsigned long start, unsigned long length, const char *hex);
-void checkDates(const Frame &f);
-void checkRain(const Frame &f);
-void startRainTest(const Frame &f);
-void startSnowTest(const Frame &f);
-void startDateTest(int type, const Frame &f);
-// Draws the running show over the clock and shows it. False once it has finished.
-bool updateShow(const Frame &f);
-
-// --- EffectPagan.cpp: the pagan days (festivals, blood moons, blue moons, supermoons) ---
-void checkPagan(const Frame &f);
-void startPaganTest(int kind, unsigned long now);
-void drawPagan(const Frame &f, unsigned long age);
+bool isFullMoon(const ConfigSettings &config);    // EffectFullMoon.cpp
+bool isBirthdayTime(const Frame &f);              // EffectBirthday.cpp
+bool timerWaiting();                              // EffectTimer.cpp: one has been asked for but not started
 
 #endif

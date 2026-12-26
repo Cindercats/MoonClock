@@ -27,7 +27,7 @@ static void collectInbox() {
     }
     if (requests.asked[ASK_POWER]) requestPower(requests.value[ASK_POWER] != 0);
     if (requests.asked[ASK_TIMER]) setTimer(requests.value[ASK_TIMER]);
-    if (requests.asked[ASK_DEMO]) requestDemo((int)requests.value[ASK_DEMO]);
+    if (requests.asked[ASK_TEST]) requestEffectTest((int)requests.value[ASK_TEST]);
 
     ClockStatus status;
     status.on = clockPower;

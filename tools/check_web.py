@@ -47,6 +47,16 @@ version = re.search(r'MOONCLOCK_VERSION "([^"]+)"', open(os.path.join(root, "fir
 if "Version " + version not in html:
     errors.append("web/index.html does not say Version %s (see firmware/include/Version.h)" % version)
 
+# 5. every test button names an effect
+src = os.path.join(root, "firmware", "src")
+effects = {n for f in os.listdir(src) if f.startswith("Effect")
+           for n in re.findall(r'const Effect \w+ = \{ "(\w+)"', open(os.path.join(src, f), encoding="utf-8").read())}
+tests = set(re.findall(r"testEffect\('(\w+)'", html))
+if not tests or not effects:
+    errors.append("could not read the test buttons or the effects")
+for name in sorted(tests - effects):
+    errors.append("the page tests %s but there is no effect with that name" % name)
+
 if errors:
     print("\n".join(errors))
     sys.exit(1)

@@ -5,7 +5,7 @@ const long GLOW_HALF_SECONDS = 300;       // 5 minutes either side of dawn and d
 const int GLOW_PEAK = 110;                // strongest colour level (0-255)
 
 // Returns 0-1 for how strong the glow is now, and whether it is the dusk one
-float glowLevel(const Frame &f, bool &dusk) {
+static float glowLevel(const Frame &f, bool &dusk) {
     if (!mayPlay(f.when, 0, 23)) return 0;
     const struct tm &t = f.when.local;
     int length = abs(f.nightStart - f.dayStart);
@@ -26,8 +26,24 @@ float glowLevel(const Frame &f, bool &dusk) {
     return 0;
 }
 
+static bool due(const Frame &f) {
+    bool dusk;
+    return (f.config.effectFlags & EFFECT_GLOW) && glowLevel(f, dusk) > 0;
+}
+
 // Adds a warm wash that rises from the bottom of the ring
-void drawGlow(const Frame &f, float level, bool dusk) {
+static bool draw(const Frame &f, const Play &play) {
+    bool dusk = false;
+    float level;
+    if (play.test) {  // the dawn glow, then the dusk glow
+        const unsigned long half = LAYER_TEST_MS / 2;
+        dusk = play.age(f) >= half;
+        float wave = sinf(PI * (play.age(f) % half) / (float)half);
+        level = wave * wave;
+        if (level <= 0) return true;
+    } else {
+        level = glowLevel(f, dusk);
+    }
     for (int i = 0; i < f.count; i++) {
         float height = min(i, f.count - i) / (f.count / 2.0f);  // 0 = bottom, 1 = top
         float amount = 1.0f - height / (0.3f + 0.9f * level);
@@ -36,4 +52,7 @@ void drawGlow(const Frame &f, float level, bool dusk) {
         // dawn is golden pink, dusk is deeper orange red
         f.leds[i] += dusk ? remapColorWW(v, v * 3 / 10, 0) : remapColorWW(v, v / 2, v / 4);
     }
+    return true;
 }
+
+const Effect glowEffect = { "glow", ROLE_LAYER, due, nullptr, draw, nullptr };
