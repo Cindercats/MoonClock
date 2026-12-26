@@ -8,7 +8,10 @@ Steps (see DEVELOPMENT.md, "Making a release"):
 It writes the folder docs/, ready to publish with GitHub Pages:
   docs/index.html                       the installer page (wired install, Windows and Android)
   docs/manifest.json                    tells the installer page what to install
-  docs/firmware/MoonClock-full.bin      everything: bootloader, partitions and program (first install, rescue)
+  docs/firmware/bootloader.bin, partitions.bin, boot_app0.bin
+                                        with MoonClock-update.bin, the pieces the installer page writes. They
+                                        leave out the settings area, so a USB install keeps the settings
+  docs/firmware/MoonClock-full.bin      everything in one file, for flashing by hand. It ERASES the settings
   docs/firmware/MoonClock-update.bin    the program only, for the web page's "Firmware Update" card
 
 Options:  --env NAME     the PlatformIO environment (default esp32c3_supermini)
@@ -17,6 +20,7 @@ Options:  --env NAME     the PlatformIO environment (default esp32c3_supermini)
 """
 import argparse
 import glob
+import json
 import os
 import re
 import shutil
@@ -25,6 +29,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SLOT_SIZE = 0x1E0000  # the program slot size in partitions_ota.csv
+SECTOR = 0x1000       # flash is erased in blocks of this size
 
 
 def fail(message):
@@ -41,6 +46,31 @@ def check_app_image(data):
         return "it is not for an ESP32-C3"
     if data[0x20:0x24] != bytes([0x32, 0x54, 0xCD, 0xAB]):
         return "it has no application description (is it the full image?)"
+    return None
+
+
+def settings_area():
+    """Where the settings are kept: the start and end of nvs in partitions_ota.csv."""
+    for line in open(os.path.join(ROOT, "partitions_ota.csv"), encoding="utf-8"):
+        fields = [f.strip() for f in line.split("#")[0].split(",")]
+        if len(fields) >= 5 and fields[2] == "nvs":
+            return int(fields[3], 0), int(fields[3], 0) + int(fields[4], 0)
+    fail("partitions_ota.csv has no nvs line")
+
+
+def check_parts(parts, area):
+    """parts: (offset, size) of each piece. Says what is wrong if one would erase the
+    settings or another piece, counting the whole of every flash sector it touches."""
+    end_of_last = 0
+    for offset, size in sorted(parts):
+        end = (offset + size + SECTOR - 1) // SECTOR * SECTOR
+        if offset % SECTOR:
+            return "the piece at 0x%x does not start on a sector" % offset
+        if offset < area[1] and end > area[0]:
+            return "the piece at 0x%x would erase the saved settings" % offset
+        if offset < end_of_last:
+            return "the piece at 0x%x overlaps the one before it" % offset
+        end_of_last = end
     return None
 
 
@@ -99,18 +129,30 @@ def main():
     result = subprocess.run(command, capture_output=True, text=True)
     if result.returncode != 0:
         fail("esptool could not make the full image:\n" + result.stdout + result.stderr)
-    shutil.copyfile(parts["firmware.bin"], update)
 
     merged = open(full, "rb").read()
     if merged[0x10000:0x10000 + len(app)] != app or len(merged) < 0x10000 + len(app):
         fail("the full image does not contain the program where expected")
 
-    # the installer page and its manifest
+    # the pieces for the installer page: everything except the settings area
+    pieces = [(0x0, parts["bootloader.bin"], "bootloader.bin"), (0x8000, parts["partitions.bin"], "partitions.bin"),
+              (0xe000, boot_app0, "boot_app0.bin"), (0x10000, parts["firmware.bin"], "MoonClock-update.bin")]
+    problem = check_parts([(offset, os.path.getsize(path)) for offset, path, _ in pieces], settings_area())
+    if problem:
+        fail(problem)
+    for _, path, name in pieces:
+        shutil.copyfile(path, os.path.join(out, name))
+
+    # the installer page and its manifest. Without new_install_prompt_erase the installer
+    # erases the whole clock first; with it, there is a tick box that starts unticked
     page = open(os.path.join(ROOT, "tools", "installer", "index.html"), encoding="utf-8").read()
     page = page.replace("{{VERSION}}", version).replace("{{UPDATE_KB}}", str(round(len(app) / 1024)))
     open(os.path.join(docs, "index.html"), "w", encoding="utf-8", newline="\n").write(page)
-    manifest = ('{\n  "name": "Moon Clock",\n  "version": "%s",\n  "new_install_prompt_erase": false,\n'
-                '  "builds": [\n    {\n      "chipFamily": "ESP32-C3",\n      "parts": [ { "path": "firmware/MoonClock-full.bin", "offset": 0 } ]\n    }\n  ]\n}\n') % version
+    manifest = json.dumps({
+        "name": "Moon Clock", "version": version, "new_install_prompt_erase": True,
+        "builds": [{"chipFamily": "ESP32-C3",
+                    "parts": [{"path": "firmware/" + name, "offset": offset} for offset, _, name in pieces]}],
+    }, indent=2) + "\n"
     open(os.path.join(docs, "manifest.json"), "w", encoding="utf-8", newline="\n").write(manifest)
     open(os.path.join(docs, ".nojekyll"), "w").close()
 

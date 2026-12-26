@@ -30,11 +30,13 @@
 
   <section>
     <h2>Install with a USB cable</h2>
-    <p>For a new clock, or to rescue one that will not start. Your saved settings are kept.</p>
+    <p>For a new clock, or to rescue one that will not start.</p>
     <ol>
       <li>Open this page in <b>Chrome</b> or <b>Edge</b> on a Windows PC, Mac or Chromebook (or Chrome on an Android phone with a USB-OTG cable).</li>
       <li>Plug the clock into the computer with a USB cable that carries data (some charge-only cables do not).</li>
-      <li>Press <b>Install</b>, choose the clock's port from the list, and wait until it says it has finished.</li>
+      <li>Press <b>Install</b>, choose the clock's port from the list, then choose <b>Install Moon Clock</b>.</li>
+      <li>When it asks about <b>Erase device</b>, leave the box <b>unticked</b> to keep your Wi-Fi details and settings. Tick it only to start again from nothing.</li>
+      <li>Wait until it says it has finished.</li>
     </ol>
     <div class="install">
       <esp-web-install-button manifest="manifest.json">
@@ -61,8 +63,8 @@
   <section>
     <h2>Which file is which</h2>
     <ul>
-      <li><code>MoonClock-full.bin</code>: everything, for the USB installer above. The button uses it for you.</li>
-      <li><code>MoonClock-update.bin</code>: the program only, for the clock's own update page. It will not work with the USB installer, and the full file will be refused by the clock's update page.</li>
+      <li><code>MoonClock-full.bin</code>: everything in one file, for people who write it to the board with their own tools. The Install button does not use it. It <b>erases all settings</b>.</li>
+      <li><code>MoonClock-update.bin</code>: the program only, for the clock's own update page. The clock's update page refuses the full file.</li>
     </ul>
   </section>
 </main>
