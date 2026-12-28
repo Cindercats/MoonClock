@@ -107,7 +107,7 @@
       <h1>Reading the clock</h1>
       <ul>
         <li><b>Hands:</b> each is three LEDs wide. By default the hour hand is red and the minute hand is green. When they meet, the hour hand widens to show either side of the minute hand.</li>
-        <li><b>Movement:</b> each minute the hands sweep smoothly to their new places.</li>
+        <li><b>Movement:</b> each minute the hands sweep to their new places. The optional second hand is one LED, moving steadily round.</li>
         <li><b>Moon:</b> more lit LEDs means a fuller moon, with soft fades at each end. At full moon the whole ring is lit.</li>
         <li><b>Time:</b> local time at the location you choose, set from the internet, with summer time handled automatically.</li>
       </ul>
@@ -124,7 +124,7 @@
       </table>
       <h2>Location</h2>
       <p>The <b>Location</b> box at the top of every tab sets the local time zone, summer time, dawn and dusk, the direction of the moon’s lit side and the rain and snow forecast. Choose London or Glasgow, search for a town, or open <b>Coordinates</b> to type the latitude and longitude. Then tap <b>Save All Settings</b>. The town search needs your phone or computer to have internet access.</p>
-      <p>Within a few seconds of saving, the clock looks up the local time zone online. It checks again every 15 minutes, so changes to summer time are followed automatically, and it remembers the last time zone if the internet is unavailable. The page shows the local time there. To take the clock abroad, set the new location, save, and connect it to the local Wi-Fi.</p>
+      <p>Within a few seconds of saving, the clock looks up the local time zone online. It checks again every 15 minutes, so changes to summer time are followed automatically, and it remembers the last time zone if the internet is unavailable. The page shows the local time there. To take the clock abroad, save the new location and connect it to Wi-Fi there.</p>
     </div>
   </div>
 </section>
@@ -133,7 +133,7 @@
   <div class="cols">
     <div>
       <h2>Power (Clock tab)</h2>
-      <p>The <b>Turn Off</b> / <b>Turn On</b> button makes the ring dark, but the clock stays connected to Wi-Fi, so the web page still works. Any running timer is cancelled, and when switched on again the ring fades in. After a power cut the clock starts on, unless it is outside its operating hours.</p>
+      <p>The <b>Turn Off</b> / <b>Turn On</b> button makes the ring dark, but the clock stays connected to Wi-Fi, so the web page still works. Any running timer is cancelled, and when switched on again the ring fades in. After a power cut the clock starts on, unless outside its operating hours.</p>
       <p>Tick <b>Use Operating Hours</b> and set <b>Switch On At</b> and <b>Switch Off At</b> to have the clock switch itself on and off every day (07:00 and 23:00 unless you change them). Hours that run past midnight work too. The button overrides the hours until the next switch time.</p>
       <h2>Time and testing (Clock tab)</h2>
       <table>
@@ -143,9 +143,9 @@
       </table>
       <p>The chime, glow, special dates, rain ripple, snow warning and pagan days do not play by themselves while manual time is on.</p>
       <h2>Ring and colours (Clock tab)</h2>
-      <p>Choose the colours for the hour hand, minute hand and moon. <b>LED Count</b> is the number of LEDs on your ring, from 60 to 255. A new clock is set to 198.</p>
+      <p>Choose the colours for the hands and moon. Tick the box beside <b>Second Hand Color</b> to show the second hand, which is off on a new clock. <b>LED Count</b> is the number of LEDs on your ring, from 60 to 255. A new clock is set to 198.</p>
       <h2>Brightness (Clock tab)</h2>
-      <p><b>Day Brightness</b> and <b>Night Brightness</b> set the level for each part of the day. <b>Display Time (Test)</b> shows or hides the hands.</p>
+      <p>The moon and the hands each have a level for <b>day</b> and for <b>night</b>, so you can have bright hands with a dim moon, or the other way round. The effects follow the moon’s levels. <b>Display Time (Test)</b> shows or hides the hands.</p>
       <h2>Moon (Sky tab)</h2>
       <table>
         <tr><th style="width:40%">Setting</th><th>What it does</th></tr>
@@ -155,7 +155,7 @@
         <tr><td>Manual Phase</td><td>0 is new moon, 0.5 is full moon</td></tr>
       </table>
       <h2>Day and night (Sky tab)</h2>
-      <p>The clock switches brightness at civil dawn and dusk for the location at the top of the page. The change is gradual, taking 10 minutes around dawn and around dusk, rather than jumping.</p>
+      <p>The clock switches brightness at civil dawn and dusk for the location at the top of the page. The change is gradual, taking 10 minutes.</p>
       <p>Tick <b>Use Manual Times</b> to choose your own <b>Day Starts</b> and <b>Night Starts</b>. The page shows the times in use today.</p>
     </div>
     <div>
@@ -173,7 +173,7 @@
         <tr><td><b>Snow warning</b></td><td>White flakes drifting down both sides</td><td>When snow is likely</td></tr>
         <tr><td><b>Pagan days</b></td><td>A different gentle picture for each day</td><td>Festivals, blood moons, blue moons and supermoons</td></tr>
       </table>
-      <p>Stars are hidden when the whole ring is lit. Setting Night Brightness to zero turns both kinds of star off, and stops the other effects playing by themselves at night, apart from the New Year countdown.</p>
+      <p>Stars are hidden when the whole ring is lit. Setting <b>Moon by Night</b> to zero turns both kinds of star off, and stops the other effects playing by themselves at night, apart from the New Year countdown.</p>
       <h2>Chime hours</h2>
       <p><b>First Chime Hour</b> and <b>Last Chime Hour</b> (8 and 22 unless you change them) are shared. As well as the chime, they limit when special dates, the rain ripple, the snow warning and the pagan festivals can play. The effects can play throughout the last hour, so 22 means up to 22:59. The New Year countdown ignores these hours.</p>
     </div>
@@ -274,7 +274,7 @@
 </section>
 
 <script>
-  const VERSION = '0.24.8';   // the same as firmware/include/Version.h
+  const VERSION = '0.25.0';   // the same as firmware/include/Version.h
   document.querySelectorAll('.ver').forEach(e => e.textContent = VERSION);
   document.querySelectorAll('section:not(.cover)').forEach((s, i) => {
     s.insertAdjacentHTML('afterbegin', `<header><b>MOON CLOCK</b><span>User Booklet &nbsp;·&nbsp; v${VERSION}</span></header>`);

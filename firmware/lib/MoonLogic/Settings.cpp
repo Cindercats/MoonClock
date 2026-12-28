@@ -25,11 +25,14 @@ static const SettingDesc kSettings[] = {
     // Colours
     {"colorHour",          "colHour",     KIND_TEXT,  OFF(colorHour),          SZ(colorHour),          0, 0, 0, "#FF0000", 0, true, true},
     {"colorMinute",        "colMinute",   KIND_TEXT,  OFF(colorMinute),        SZ(colorMinute),        0, 0, 0, "#00FF00", 0, true, true},
+    {"colorSecond",        "colSecond",   KIND_TEXT,  OFF(colorSecond),        SZ(colorSecond),        0, 0, 0, "#0000FF", 0, true, true},
     {"colorMoon",          "colMoon",     KIND_TEXT,  OFF(colorMoon),          SZ(colorMoon),          0, 0, 0, "#FFFFFF", 0, true, true},
 
     // Brightness
     {"brightnessDay",      "brDay",       KIND_FLOAT, OFF(brightnessDay),      SZ(brightnessDay),      0, 1, 1.0, nullptr, 0, true, true},
     {"brightnessNight",    "brNight",     KIND_FLOAT, OFF(brightnessNight),    SZ(brightnessNight),    0, 1, 0.1, nullptr, 0, true, true},
+    {"brightnessHandsDay", "brHandDay",   KIND_FLOAT, OFF(brightnessHandsDay), SZ(brightnessHandsDay), 0, 1, 1.0, nullptr, 0, true, true},
+    {"brightnessHandsNight", "brHandNight", KIND_FLOAT, OFF(brightnessHandsNight), SZ(brightnessHandsNight), 0, 1, 0.1, nullptr, 0, true, true},
 
     // Moon
     {"moonPhase",          "moonPhase",   KIND_FLOAT, OFF(moonPhase),          SZ(moonPhase),          0, 1, 0.5, nullptr, 0, true, true},
@@ -39,6 +42,7 @@ static const SettingDesc kSettings[] = {
 
     // Display
     {"displayTime",        "dispTime",    KIND_BOOL,  OFF(displayTime),        SZ(displayTime),        0, 1, 1, nullptr, 0, true, true},
+    {"secondHand",         "secondHand",  KIND_BOOL,  OFF(secondHand),         SZ(secondHand),         0, 1, 0, nullptr, 0, true, true},
     {"ledCount",           "ledCount",    KIND_INT,   OFF(ledCount),           SZ(ledCount),           MIN_LED_COUNT, NUM_LEDS, DEFAULT_LED_COUNT, nullptr, 0, true, true},
 
     // Location
@@ -240,6 +244,13 @@ void saveSettings(SettingsStore &store, const ConfigSettings &config) {
     }
 }
 
+// Versions before 0.25 had one brightness for the moon and the hands. The hands start with
+// that, so an updated clock looks the same as before
+static void fillHandBrightness(SettingsStore &store, ConfigSettings &config) {
+    if (!store.has("brHandDay")) config.brightnessHandsDay = config.brightnessDay;
+    if (!store.has("brHandNight")) config.brightnessHandsNight = config.brightnessNight;
+}
+
 void loadSettings(SettingsStore &store, ConfigSettings &config) {
     setDefaultSettings(config);
 
@@ -249,6 +260,7 @@ void loadSettings(SettingsStore &store, ConfigSettings &config) {
         memset(&old, 0, sizeof(old));
         size_t len = store.getBlob("config", &old, sizeof(old));
         if (isKnownLegacySize(len)) migrateLegacy(old, len, config);
+        fillHandBrightness(store, config);
         tidy(config);
         saveSettings(store, config);
         store.remove("config");
@@ -264,6 +276,7 @@ void loadSettings(SettingsStore &store, ConfigSettings &config) {
             default: writeNumber(config, d, (double)store.getInt(d.key, (long)d.defaultNumber)); break;
         }
     }
+    fillHandBrightness(store, config);
     for (int i = 0; i < MAX_DATES; i++) {
         char key[8], text[32], colour[8];
         dateKey(i, key, sizeof(key));

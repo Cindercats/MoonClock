@@ -37,11 +37,14 @@ struct ConfigSettings {
     // Colours ("#RRGGBB")
     char colorHour[8];
     char colorMinute[8];
+    char colorSecond[8];
     char colorMoon[8];
 
     // Brightness (0.0 to 1.0)
-    float brightnessDay;
+    float brightnessDay;       // the moon. The effects follow these too
     float brightnessNight;
+    float brightnessHandsDay;
+    float brightnessHandsNight;
 
     // Moon
     float moonPhase;           // 0.0 = new moon, 0.5 = full moon
@@ -51,6 +54,7 @@ struct ConfigSettings {
 
     // Display
     bool displayTime;          // false = hide the clock hands
+    bool secondHand;           // show the second hand too
     bool clockEnabled;         // not saved: set from displayTime when drawing
     int ledCount;
 

@@ -196,6 +196,32 @@ void test_loadKeepsSavedValuesWithinLimits() {
     TEST_ASSERT_FLOAT_WITHIN(0.001, 1.0, b.brightnessNight);
 }
 
+void test_handBrightness_startsAsTheOldSharedBrightness() {
+    // a clock that was last saved before the hands had a brightness of their own
+    MemoryStore store;
+    ConfigSettings a, b;
+    setDefaultSettings(a);
+    a.brightnessDay = 0.6f;
+    a.brightnessNight = 0.0f;
+    saveSettings(store, a);
+    store.remove("brHandDay");
+    store.remove("brHandNight");
+    loadSettings(store, b);
+    TEST_ASSERT_EQUAL_FLOAT(0.6f, b.brightnessHandsDay);
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, b.brightnessHandsNight);
+    TEST_ASSERT_FALSE(b.secondHand);
+
+    // once saved, each goes its own way
+    b.brightnessHandsNight = 0.3f;
+    b.brightnessDay = 0.9f;
+    saveSettings(store, b);
+    loadSettings(store, a);
+    TEST_ASSERT_EQUAL_FLOAT(0.6f, a.brightnessHandsDay);
+    TEST_ASSERT_EQUAL_FLOAT(0.3f, a.brightnessHandsNight);
+    TEST_ASSERT_EQUAL_FLOAT(0.9f, a.brightnessDay);
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, a.brightnessNight);
+}
+
 void test_badDateIsIgnoredOnLoad() {
     MemoryStore store;
     ConfigSettings a;
@@ -267,6 +293,8 @@ void test_migrate_latestOldVersion_keepsEverything() {
     TEST_ASSERT_TRUE(c.useManualTime);
     TEST_ASSERT_EQUAL_STRING("#333333", c.colorMoon);
     TEST_ASSERT_FLOAT_WITHIN(0.001, 0.8, c.brightnessDay);
+    TEST_ASSERT_FLOAT_WITHIN(0.001, 0.8, c.brightnessHandsDay);  // the hands shared the moon's
+    TEST_ASSERT_FLOAT_WITHIN(0.001, 0.2, c.brightnessHandsNight);
     TEST_ASSERT_FALSE(c.displayTime);
     TEST_ASSERT_FLOAT_WITHIN(0.001, 40.0, c.latitude);
     TEST_ASSERT_EQUAL_INT(180, c.ledCount);
@@ -564,6 +592,7 @@ int main(int, char **) {
     RUN(test_loadFromEmptyStore_givesDefaults);
     RUN(test_eachSettingIsSavedOnItsOwn);
     RUN(test_loadKeepsSavedValuesWithinLimits);
+    RUN(test_handBrightness_startsAsTheOldSharedBrightness);
     RUN(test_badDateIsIgnoredOnLoad);
     RUN(test_migrate_latestOldVersion_keepsEverything);
     RUN(test_migrate_removesTheOldBlockAndSavesTheNewKeys);

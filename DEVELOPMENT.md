@@ -84,8 +84,9 @@ settings, because the old code only looks for the block that has been removed.
 ## Changing the picture
 
 Nothing in the main loop should wait, so do not use `delay` there. `startClockChange` (`ClockRender.cpp`) begins a change
-to the current time, and `updateClockChange` takes one small step each time round the loop: a sweep of the hands when a
+to the current time, and `updateClock` takes one small step each time round the loop: a sweep of the hands when a
 minute passes, or a single fade. `clockFrame` always holds the clock as it is at that moment, and the effects are drawn on top.
+`updateClock` also moves the second hand, which is put on last so that the picture beneath it need not be worked out again.
 
 
 ## When Wi-Fi drops out

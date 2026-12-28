@@ -3,6 +3,7 @@
 // Delete the old file firmware/test/test_engine/test_engine.cpp: this one replaces it.
 #include <unity.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "Engine.h"
 #include "Settings.h"
 
@@ -79,6 +80,48 @@ void test_generateLEDStripBuffer_drawsHandsAndMoon() {
     TEST_ASSERT_TRUE(handsOnly > 0 && handsOnly < lit);
 }
 
+void test_handsHaveTheirOwnBrightness() {
+    ConfigSettings conf = fixedDayNight();
+    conf.brightnessHandsDay = 0.4f;
+    conf.brightnessHandsNight = 0.3f;
+    TEST_ASSERT_EQUAL_FLOAT(0.4f, calculateHandBrightness(12, 0, conf));
+    TEST_ASSERT_EQUAL_FLOAT(0.3f, calculateHandBrightness(3, 0, conf));
+    TEST_ASSERT_EQUAL_FLOAT(1.0f, calculateCurrentBrightness(12, 0, conf));  // the moon is not affected
+    TEST_ASSERT_EQUAL_FLOAT(0.1f, calculateCurrentBrightness(3, 0, conf));
+
+    // a full moon lights every LED; the hands are red and green, at 12:00 on the top LED (95)
+    static RGBColor buf[NUM_LEDS];
+    generateLEDStripBuffer(3, 0, 0.5f, buf, conf.ledCount, conf, 0.5f, 1.0f);
+    TEST_ASSERT_EQUAL_INT(255, buf[95].g);
+    TEST_ASSERT_EQUAL_INT(63, buf[20].r);   // half of the moon's usual 127
+    generateLEDStripBuffer(3, 0, 0.5f, buf, conf.ledCount, conf, 1.0f, 0.5f);
+    TEST_ASSERT_EQUAL_INT(127, buf[95].g);
+    TEST_ASSERT_EQUAL_INT(127, buf[20].r);
+    generateLEDStripBuffer(3, 0, 0.5f, buf, conf.ledCount, conf, 0.0f, 1.0f);
+    TEST_ASSERT_EQUAL_INT(0, buf[20].r);    // hands only
+    TEST_ASSERT_EQUAL_INT(255, buf[95].g);
+}
+
+void test_secondHand_goesOnceRoundEveryRing() {
+    for (int count = MIN_LED_COUNT; count <= NUM_LEDS; count++) {
+        TEST_ASSERT_EQUAL_INT(count / 2, secondHandLED(0, count));  // starts at the top
+        int last = secondHandLED(0, count), moves = 0;
+        for (int ms = 1; ms < 60000; ms += 7) {
+            int led = secondHandLED(ms / 1000.0f, count);
+            TEST_ASSERT_TRUE(led >= 0 && led < count);
+            if (led == last) continue;
+            TEST_ASSERT_EQUAL_INT((last + 1) % count, led);         // one LED at a time, clockwise
+            last = led;
+            moves++;
+        }
+        TEST_ASSERT_EQUAL_INT(count - 1, moves);
+        // never far from the minute hand's scale: 15 seconds is where 15 minutes is
+        int hour, minute;
+        mapTimeToLEDIndices(12, 15, count, hour, minute);
+        TEST_ASSERT_TRUE(abs(secondHandLED(15, count) - minute) <= 1);
+    }
+}
+
 int main(int, char **) {
     setvbuf(stdout, nullptr, _IONBF, 0);
     UNITY_BEGIN();
@@ -88,5 +131,7 @@ int main(int, char **) {
     RUN_TEST(test_calculateCurrentBrightness_dayAndNight);
     RUN_TEST(test_calculateCurrentBrightness_rampsBetweenNightAndDay);
     RUN_TEST(test_generateLEDStripBuffer_drawsHandsAndMoon);
+    RUN_TEST(test_handsHaveTheirOwnBrightness);
+    RUN_TEST(test_secondHand_goesOnceRoundEveryRing);
     return UNITY_END();
 }

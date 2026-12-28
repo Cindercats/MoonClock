@@ -36,8 +36,8 @@ void updateTimezone();
 // ClockRender.cpp
 CRGB remapColorWW(uint8_t r, uint8_t g, uint8_t b);  // swaps channels to suit the strip's colour order
 bool startClockChange(unsigned long now);   // to the current time. False if it is needed and not known yet
-void updateClockChange(unsigned long now);  // takes the next step, if the picture is changing
-void stopClockChange();                // leaves the picture as it is
+void updateClock(unsigned long now);   // moves the hands, if they are due to move
+void clearClock();                     // forgets the picture, so the clock fades in next time
 
 // StatusLight.cpp
 void snakeTest();

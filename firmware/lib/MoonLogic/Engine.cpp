@@ -61,13 +61,34 @@ void getDayNightTimes(const ConfigSettings &config, int &dayStart, int &nightSta
     nightStart = dusk;
 }
 
-float calculateCurrentBrightness(int hour, int minute, const ConfigSettings &config) {
+static float brightnessNow(int hour, int minute, const ConfigSettings &config, float day, float night) {
     int dayStart, nightStart;
     getDayNightTimes(config, dayStart, nightStart);
-    return rampedBrightness(hour * 60 + minute, dayStart, nightStart, config.brightnessDay, config.brightnessNight);
+    return rampedBrightness(hour * 60 + minute, dayStart, nightStart, day, night);
 }
 
-void generateLEDStripBuffer(int hour, float minute, float moonPhase, RGBColor* ledBuffer, int ledCount, ConfigSettings config) {
+float calculateCurrentBrightness(int hour, int minute, const ConfigSettings &config) {
+    return brightnessNow(hour, minute, config, config.brightnessDay, config.brightnessNight);
+}
+
+float calculateHandBrightness(int hour, int minute, const ConfigSettings &config) {
+    return brightnessNow(hour, minute, config, config.brightnessHandsDay, config.brightnessHandsNight);
+}
+
+int secondHandLED(float seconds, int ledCount) {
+    // the same scale as the minute hand: LED 0 is at the bottom and 0 seconds is at the top
+    return ringIndex((int)floorf(seconds / 60.0f * ledCount) + ledCount / 2, ledCount);
+}
+
+static RGBColor scaled(RGBColor c, float level) {
+    c.r = (uint8_t)(c.r * level);
+    c.g = (uint8_t)(c.g * level);
+    c.b = (uint8_t)(c.b * level);
+    return c;
+}
+
+void generateLEDStripBuffer(int hour, float minute, float moonPhase, RGBColor* ledBuffer, int ledCount, ConfigSettings config,
+                            float moonLevel, float handLevel) {
     for (int i = 0; i < ledCount; i++) {
         ledBuffer[i].r = 0;
         ledBuffer[i].g = 0;
@@ -102,14 +123,15 @@ void generateLEDStripBuffer(int hour, float minute, float moonPhase, RGBColor* l
             ledBuffer[idx].r = (uint8_t)(moonCol.r * intensity);
             ledBuffer[idx].g = (uint8_t)(moonCol.g * intensity);
             ledBuffer[idx].b = (uint8_t)(moonCol.b * intensity);
+            ledBuffer[idx] = scaled(ledBuffer[idx], moonLevel);
         }
     }
 
     if (config.clockEnabled) {
         int ih, im;
         mapTimeToLEDIndices(hour, minute, ledCount, ih, im);
-        RGBColor hRgb = hexToRgb(config.colorHour);
-        RGBColor mRgb = hexToRgb(config.colorMinute);
+        RGBColor hRgb = scaled(hexToRgb(config.colorHour), handLevel);
+        RGBColor mRgb = scaled(hexToRgb(config.colorMinute), handLevel);
 
         // Both hands are 3 LEDs wide. If they share a position, the
         // hour hand widens to 5 so it still shows either side of the minute hand

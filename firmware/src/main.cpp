@@ -121,7 +121,7 @@ void loop() {
             }
         }
 
-        updateClockChange(millis());  // moves the hands a little, if they are moving
+        updateClock(millis());  // moves the hands a little, if they are due to move
 
         // Animate the effects on top of the clock. A timer can be asked for before the clock
         // has been drawn. It has to be let through here, because the clock waits for it to finish

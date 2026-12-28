@@ -40,7 +40,7 @@ const char index_html[] PROGMEM = R"rawliteral(
 <body>
     <div class="container">
         <h2>Moon Clock Control</h2>
-        <div id="versionDisplay" style="color:#888; font-size: 0.8em; margin-bottom: 15px;">Version 0.24.8</div>
+        <div id="versionDisplay" style="color:#888; font-size: 0.8em; margin-bottom: 15px;">Version 0.25.0</div>
 
         <!-- Location at the top. It sets the time zone, summer time, dawn and dusk -->
         <div class="card">
@@ -95,13 +95,17 @@ const char index_html[] PROGMEM = R"rawliteral(
                 <div class="row"><label>LED Count (60-255):</label><input type="number" id="ledCount" min="60" max="255"></div>
                 <div class="row"><label>Hour Hand Color:</label><input type="color" id="colorHour"></div>
                 <div class="row"><label>Minute Hand Color:</label><input type="color" id="colorMinute"></div>
+                <div class="row"><label>Second Hand Color:</label><span class="ctl"><input type="checkbox" id="secondHand" title="Show the second hand"><input type="color" id="colorSecond"></span></div>
                 <div class="row"><label>Moon Color:</label><input type="color" id="colorMoon"></div>
             </div>
 
             <div class="card">
                 <h3>Brightness & Visibility</h3>
-                <div class="row"><label>Day Brightness:</label><input type="range" id="brightnessDay" min="0.1" max="1" step="0.05"></div>
-                <div class="row"><label>Night Brightness:</label><input type="range" id="brightnessNight" min="0" max="0.5" step="0.02"></div>
+                <div class="row"><label>Moon by Day:</label><input type="range" id="brightnessDay" min="0.1" max="1" step="0.05"></div>
+                <div class="row"><label>Moon by Night:</label><input type="range" id="brightnessNight" min="0" max="0.5" step="0.02"></div>
+                <div class="row"><label>Hands by Day:</label><input type="range" id="brightnessHandsDay" min="0.1" max="1" step="0.05"></div>
+                <div class="row"><label>Hands by Night:</label><input type="range" id="brightnessHandsNight" min="0" max="0.5" step="0.02"></div>
+                <div class="note">The effects follow the moon's brightness. With Moon by Night at zero, they do not play by themselves at night.</div>
                 <div class="row"><label>Display Time (Test):</label><input type="checkbox" id="displayTime"></div>
             </div>
         </div>
@@ -404,7 +408,8 @@ const char index_html[] PROGMEM = R"rawliteral(
         // The special dates have rows of their own, and the Wi-Fi details have their own button.
         const SETTINGS = [
             'testHour', 'testMinute', 'useManualTime',
-            'ledCount', 'colorHour', 'colorMinute', 'colorMoon', 'brightnessDay', 'brightnessNight', 'displayTime',
+            'ledCount', 'colorHour', 'colorMinute', 'colorSecond', 'secondHand', 'colorMoon',
+            'brightnessDay', 'brightnessNight', 'brightnessHandsDay', 'brightnessHandsNight', 'displayTime',
             'moonArcAngleOffset', 'useManualArcAngle', 'moonPhase', 'useManualMoonPhase',
             'latitude', 'longitude', 'useManualDayNight', 'dayStartMinutes', 'nightStartMinutes',
             'operatingEnabled', 'onMinutes', 'offMinutes',

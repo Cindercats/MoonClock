@@ -154,7 +154,8 @@ function showToday(data) {
 // The special dates have rows of their own, and the Wi-Fi details have their own button.
 const SETTINGS = [
     'testHour', 'testMinute', 'useManualTime',
-    'ledCount', 'colorHour', 'colorMinute', 'colorMoon', 'brightnessDay', 'brightnessNight', 'displayTime',
+    'ledCount', 'colorHour', 'colorMinute', 'colorSecond', 'secondHand', 'colorMoon',
+    'brightnessDay', 'brightnessNight', 'brightnessHandsDay', 'brightnessHandsNight', 'displayTime',
     'moonArcAngleOffset', 'useManualArcAngle', 'moonPhase', 'useManualMoonPhase',
     'latitude', 'longitude', 'useManualDayNight', 'dayStartMinutes', 'nightStartMinutes',
     'operatingEnabled', 'onMinutes', 'offMinutes',

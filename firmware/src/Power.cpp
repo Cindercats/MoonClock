@@ -40,9 +40,8 @@ void updatePower(unsigned long now) {
         clockPower = wantOn;
         if (!wantOn) {
             setTimer(0);                                  // stop any timer
-            stopClockChange();
             FastLED.clear();
-            memset(clockFrame, 0, sizeof(clockFrame));    // so it fades in when switched on
+            clearClock();                                 // so it fades in when switched on
         } else {
             shouldRedraw = true;
         }

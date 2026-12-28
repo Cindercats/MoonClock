@@ -13,7 +13,9 @@
 #include "Schedule.h"
 #include "Pagan.h"
 
-extern CRGB remapColorWW(uint8_t r, uint8_t g, uint8_t b);  // in ClockRender.cpp
+// In ClockRender.cpp
+extern CRGB remapColorWW(uint8_t r, uint8_t g, uint8_t b);
+extern int secondLED;              // where the second hand is, or -10 if it is not shown
 
 // --- EffectFrame.cpp: what every effect needs to know, worked out once for each frame ---
 struct Frame {
@@ -30,7 +32,7 @@ struct Frame {
 
     Frame(CRGB *leds, const CRGB *clock, const ConfigSettings &config, unsigned long now);
     void startFromClock() const;   // begin with the clock's own picture
-    bool onHand(int i) const { return nearHand(i, count, hourLED, minuteLED); }  // leave these LEDs alone
+    bool onHand(int i) const { return i == secondLED || nearHand(i, count, hourLED, minuteLED); }  // leave these LEDs alone
     float level(float least) const;  // the clock's brightness, but not below least
 
 private:
