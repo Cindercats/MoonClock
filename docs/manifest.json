@@ -1,6 +1,6 @@
 {
   "name": "Moon Clock",
-  "version": "0.26.0",
+  "version": "0.26.1",
   "new_install_prompt_erase": true,
   "builds": [
     {
