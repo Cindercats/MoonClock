@@ -49,7 +49,7 @@ float handWidthScale(const ConfigSettings &config, float moonPhase) {
 }
 
 float handBrightnessScale(const ConfigSettings &config, float moonPhase) {
-    if (!config.dynamicBrightness) return 1.0f;
+    if (!config.dynamicBrightness || config.useManualHands) return 1.0f;
     return config.newMoonLevel + (1.0f - config.newMoonLevel) * moonFullness(moonPhase);
 }
 
@@ -114,6 +114,7 @@ float calculateCurrentBrightness(int hour, int minute, const ConfigSettings &con
 }
 
 float calculateHandBrightness(int hour, int minute, const ConfigSettings &config) {
+    if (config.useManualHands) return config.manualHands;
     return brightnessNow(hour, minute, config, config.brightnessHandsDay, config.brightnessHandsNight);
 }
 

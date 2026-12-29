@@ -157,13 +157,14 @@ const SETTINGS = [
     'ledCount', 'colorHour', 'colorMinute', 'colorSecond', 'colorMoon',
     'hourWidth', 'minuteWidth', 'secondWidth', 'secondHand', 'dynamicWidth',
     'brightnessDay', 'brightnessNight', 'brightnessHandsDay', 'brightnessHandsNight',
-    'dynamicBrightness', 'newMoonLevel', 'displayTime',
+    'dynamicBrightness', 'newMoonLevel', 'useManualHands', 'manualHands', 'displayTime',
     'moonArcAngleOffset', 'useManualArcAngle', 'moonPhase', 'useManualMoonPhase',
     'latitude', 'longitude', 'useManualDayNight', 'dayStartMinutes', 'nightStartMinutes',
     'operatingEnabled', 'onMinutes', 'offMinutes',
     'starsEnabled', 'shootingEnabled', 'fullMoonEnabled', 'glowEnabled', 'datesEnabled', 'paganEnabled',
     'chimeEnabled', 'chimeFromHour', 'chimeToHour',
-    'rainEnabled', 'rainThreshold', 'rainEveryMinutes', 'rainSeconds', 'snowEnabled', 'snowThreshold',
+    'rainEnabled', 'rainThreshold', 'rainEveryMinutes', 'rainSeconds', 'rainBrightness',
+    'snowEnabled', 'snowThreshold', 'snowBrightness',
 ];
 // The type of control decides how its value is shown and read
 function showSetting(name, value) {

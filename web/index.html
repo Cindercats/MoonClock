@@ -7,7 +7,7 @@
 <body>
     <div class="container">
         <h2>Moon Clock Control</h2>
-        <div id="versionDisplay" style="color:#888; font-size: 0.8em; margin-bottom: 15px;">Version 0.26.0</div>
+        <div id="versionDisplay" style="color:#888; font-size: 0.8em; margin-bottom: 15px;">Version 0.26.1</div>
 
         <!-- Location at the top. It sets the time zone, summer time, dawn and dusk -->
         <div class="card">
@@ -77,6 +77,9 @@
                 <div class="row"><label>Dynamic Hand Brightness:</label><input type="checkbox" id="dynamicBrightness"></div>
                 <div class="row"><label>Hands at New Moon:</label><input type="range" id="newMoonLevel" min="0.1" max="1" step="0.05"></div>
                 <div class="note">With dynamic brightness on, the hands dim as the moon shrinks. The last slider is how bright they are at new moon, from 10% to 100% of the levels above it.</div>
+                <div class="row"><label>Use Manual Hand Brightness:</label><input type="checkbox" id="useManualHands"></div>
+                <div class="row"><label>Manual Hand Brightness:</label><input type="range" id="manualHands" min="0.05" max="1" step="0.05"></div>
+                <div class="note">With this on, the hands stay at one level day and night, and the other hand levels are not used.</div>
                 <div class="note">The effects follow the moon's brightness. With Moon by Night at zero, they do not play by themselves at night.</div>
                 <div class="row"><label>Display Time (Test):</label><input type="checkbox" id="displayTime"></div>
             </div>
@@ -133,6 +136,7 @@
                 <div class="row"><label>Play at rain chance (%):</label><input type="number" id="rainThreshold" min="0" max="100"></div>
                 <div class="row"><label>Repeat every (minutes, 1-60):</label><input type="number" id="rainEveryMinutes" min="1" max="60"></div>
                 <div class="row"><label>Lasts (seconds, 3-30):</label><input type="number" id="rainSeconds" min="3" max="30"></div>
+                <div class="row"><label>Rain Brightness:</label><input type="range" id="rainBrightness" min="0.1" max="1" step="0.05"></div>
                 <div class="note">Snow Warning below uses the same repeat time and length.</div>
             </div>
 
@@ -141,6 +145,7 @@
                 <div class="row"><label>Snow Warning</label><span class="ctl"><input type="checkbox" id="snowEnabled"><button class="test" onclick="testEffect('snow')">Test</button></span></div>
                 <div id="snowInfo" style="color:#888;"></div>
                 <div class="row"><label>Play at snow chance (%):</label><input type="number" id="snowThreshold" min="1" max="100"></div>
+                <div class="row"><label>Snow Brightness:</label><input type="range" id="snowBrightness" min="0.1" max="1" step="0.05"></div>
                 <div class="note">White flakes drift down both sides of the ring. When snow is expected it plays instead of the rain ripple.</div>
                 <div class="note">Weather data by <a href="https://open-meteo.com/" style="color:#888;">Open-Meteo.com</a></div>
             </div>

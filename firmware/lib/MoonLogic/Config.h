@@ -45,6 +45,8 @@ struct ConfigSettings {
     float brightnessNight;
     float brightnessHandsDay;
     float brightnessHandsNight;
+    bool useManualHands;       // keep the hands at one level, whatever the time and moon
+    float manualHands;
     bool dynamicBrightness;    // the hands dim as the moon shrinks...
     float newMoonLevel;        // ...to this share of their brightness at new moon
 
@@ -82,7 +84,9 @@ struct ConfigSettings {
     int rainThreshold;         // % chance of rain that starts the ripple
     int rainEveryMinutes;
     int rainSeconds;
+    float rainBrightness;      // 0.5 is the brightness it was designed with, and 1.0 twice that
     int snowThreshold;         // % chance of snow that starts the snow show
+    float snowBrightness;      // on the same scale as the rain
 
     // Operating hours
     bool operatingEnabled;

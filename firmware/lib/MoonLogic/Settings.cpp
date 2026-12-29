@@ -33,6 +33,8 @@ static const SettingDesc kSettings[] = {
     {"brightnessNight",    "brNight",     KIND_FLOAT, OFF(brightnessNight),    SZ(brightnessNight),    0, 1, 0.1, nullptr, 0, true, true},
     {"brightnessHandsDay", "brHandDay",   KIND_FLOAT, OFF(brightnessHandsDay), SZ(brightnessHandsDay), 0, 1, 1.0, nullptr, 0, true, true},
     {"brightnessHandsNight", "brHandNight", KIND_FLOAT, OFF(brightnessHandsNight), SZ(brightnessHandsNight), 0, 1, 0.1, nullptr, 0, true, true},
+    {"useManualHands",     "manHands",    KIND_BOOL,  OFF(useManualHands),     SZ(useManualHands),     0, 1, 0, nullptr, 0, true, true},
+    {"manualHands",        "manHandLvl",  KIND_FLOAT, OFF(manualHands),        SZ(manualHands),        0.05, 1, 0.5, nullptr, 0, true, true},
     {"dynamicBrightness",  "dynBright",   KIND_BOOL,  OFF(dynamicBrightness),  SZ(dynamicBrightness),  0, 1, 0, nullptr, 0, true, true},
     {"newMoonLevel",       "newMoonLvl",  KIND_FLOAT, OFF(newMoonLevel),       SZ(newMoonLevel),       0.1, 1, 0.3, nullptr, 0, true, true},
 
@@ -78,7 +80,9 @@ static const SettingDesc kSettings[] = {
     {"rainThreshold",      "rainPct",     KIND_INT,   OFF(rainThreshold),      SZ(rainThreshold),      0, 100, 50, nullptr, 0, true, true},
     {"rainEveryMinutes",   "rainEvery",   KIND_INT,   OFF(rainEveryMinutes),   SZ(rainEveryMinutes),   1, 60, 10, nullptr, 0, true, true},
     {"rainSeconds",        "rainSecs",    KIND_INT,   OFF(rainSeconds),        SZ(rainSeconds),        3, 30, 8, nullptr, 0, true, true},
+    {"rainBrightness",     "rainBright",  KIND_FLOAT, OFF(rainBrightness),     SZ(rainBrightness),     0.1, 1, 0.5, nullptr, 0, true, true},
     {"snowThreshold",      "snowPct",     KIND_INT,   OFF(snowThreshold),      SZ(snowThreshold),      1, 100, 30, nullptr, 0, true, true},
+    {"snowBrightness",     "snowBright",  KIND_FLOAT, OFF(snowBrightness),     SZ(snowBrightness),     0.1, 1, 0.5, nullptr, 0, true, true},
 
     // Operating hours
     {"operatingEnabled",   "opEnabled",   KIND_BOOL,  OFF(operatingEnabled),   SZ(operatingEnabled),   0, 1, 0, nullptr, 0, true, true},

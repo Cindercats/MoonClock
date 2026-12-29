@@ -217,6 +217,20 @@ void test_dynamicBrightness_followsTheMoon() {
     TEST_ASSERT_EQUAL_FLOAT(0.65f, handBrightnessScale(c, 0.75f));
 }
 
+void test_manualHandBrightness_ignoresTheTimeAndMoon() {
+    ConfigSettings c = fixedDayNight();
+    c.brightnessHandsDay = 1.0f;
+    c.brightnessHandsNight = 0.0f;
+    c.dynamicBrightness = true;
+    c.manualHands = 0.6f;
+    c.useManualHands = true;
+    for (int hour = 0; hour < 24; hour++) TEST_ASSERT_EQUAL_FLOAT(0.6f, calculateHandBrightness(hour, 0, c));
+    for (float phase = 0; phase < 1; phase += 0.1f) TEST_ASSERT_EQUAL_FLOAT(1, handBrightnessScale(c, phase));
+    TEST_ASSERT_EQUAL_FLOAT(0.1f, calculateCurrentBrightness(3, 0, c));  // the moon is not affected
+    c.useManualHands = false;
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, calculateHandBrightness(3, 0, c));
+}
+
 int main(int, char **) {
     setvbuf(stdout, nullptr, _IONBF, 0);
     UNITY_BEGIN();
@@ -232,5 +246,6 @@ int main(int, char **) {
     RUN_TEST(test_secondHand_goesUnderNarrowerHands);
     RUN_TEST(test_dynamicWidth_shrinksGraduallyWithTheMoon);
     RUN_TEST(test_dynamicBrightness_followsTheMoon);
+    RUN_TEST(test_manualHandBrightness_ignoresTheTimeAndMoon);
     return UNITY_END();
 }

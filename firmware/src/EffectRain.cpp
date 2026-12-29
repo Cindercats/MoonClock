@@ -27,14 +27,18 @@ static void start(const Frame &f, Play &play) {
     if (!play.test) schedule.played(f.when);
 }
 
+// The brightest colour level, from the one the effect was designed with
+static int peak(int designed, float brightness) { return min(255, (int)lroundf(designed * brightness * 2)); }
+
 // Blue waves running down both sides from the top, over the clock
 static bool drawRain(const Frame &f, const Play &play) {
     f.startFromClock();
+    const int brightest = peak(130, f.config.rainBrightness);
     for (int i = 0; i < f.count; i++) {
         int fromTop = abs(i - f.count / 2);
         float wave = sinf(fromTop * 0.25f - play.age(f) * 0.008f);
         if (wave <= 0) continue;
-        int v = (int)(130 * wave * wave * wave);
+        int v = (int)(brightest * wave * wave * wave);
         f.leds[i] += remapColorWW(0, v / 5, v);
     }
     return true;
@@ -45,6 +49,7 @@ static bool drawRain(const Frame &f, const Play &play) {
 static bool drawSnow(const Frame &f, const Play &play) {
     f.startFromClock();
     const int half = f.count / 2;
+    const int brightest = peak(110, f.config.snowBrightness);
     unsigned long age = play.age(f);
     float seconds = age / 1000.0f;
     float envelope = 1.0f;
@@ -62,7 +67,7 @@ static bool drawSnow(const Frame &f, const Play &play) {
             if (fromTop < 0) break;
             int i = half + side * fromTop;
             if (i < 0 || i >= f.count) continue;
-            int v = (int)(110 * envelope * twinkle) >> (tail * 2);
+            int v = (int)(brightest * envelope * twinkle) >> (tail * 2);
             f.leds[i] += remapColorWW(v * 9 / 10, v, v * 12 / 10 > 255 ? 255 : v * 12 / 10);
         }
     }

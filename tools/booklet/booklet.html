@@ -141,11 +141,11 @@
         <tr><td>Manual Hour and Minute</td><td>A time to display for testing</td></tr>
         <tr><td>Use Manual Time</td><td>Shows the manual time instead of the real time</td></tr>
       </table>
-      <p>The chime, glow, special dates, rain ripple, snow warning and pagan days do not play by themselves while manual time is on.</p>
+      <p>Apart from the stars and shimmer, effects do not play by themselves then.</p>
       <h2>Ring and colours (Clock tab)</h2>
       <p>Choose the moon’s colour, and each hand’s colour and width (1, 3 or 5 LEDs). Tick the box beside <b>Second Hand</b> to show it. With <b>Dynamic Hand Width</b> ticked, the hands shrink gradually from those widths at full moon to 1 LED at new moon. <b>LED Count</b> is the number on your ring, 60 to 255 (at first 198).</p>
       <h2>Brightness (Clock tab)</h2>
-      <p>The moon and hands have separate <b>day</b> and <b>night</b> levels. With <b>Dynamic Hand Brightness</b> ticked, the hands dim towards new moon, down to <b>Hands at New Moon</b>. The effects follow the moon’s levels. <b>Display Time (Test)</b> shows or hides the hands.</p>
+      <p>The moon and hands have separate <b>day</b> and <b>night</b> levels. With <b>Dynamic Hand Brightness</b> ticked, the hands dim towards new moon, down to <b>Hands at New Moon</b>. <b>Use Manual Hand Brightness</b> keeps the hands at one level instead. The effects follow the moon’s levels. <b>Display Time (Test)</b> shows or hides the hands.</p>
       <h2>Moon (Sky tab)</h2>
       <table>
         <tr><th style="width:40%">Setting</th><th>What it does</th></tr>
@@ -201,8 +201,9 @@
         <tr><td>Play at snow chance</td><td>1 to 100%</td><td>30%</td></tr>
         <tr><td>Repeat every (rain and snow)</td><td>1 to 60 minutes</td><td>10 minutes</td></tr>
         <tr><td>Lasts (rain and snow)</td><td>3 to 30 seconds</td><td>8 seconds</td></tr>
+        <tr><td>Rain and Snow Brightness</td><td>A slider for each</td><td>Middle</td></tr>
       </table>
-      <p>The snow chance counts only the hours that are forecast to have snow. The page shows the current chance of each. Save before testing so the test uses your new duration.</p>
+      <p>The snow chance counts only the hours that are forecast to have snow. The page shows the current chance of each. Save before testing, so the test uses your new settings.</p>
     </div>
     <div>
       <h2>Pagan days</h2>
@@ -274,7 +275,7 @@
 </section>
 
 <script>
-  const VERSION = '0.26.0';   // the same as firmware/include/Version.h
+  const VERSION = '0.26.1';   // the same as firmware/include/Version.h
   document.querySelectorAll('.ver').forEach(e => e.textContent = VERSION);
   document.querySelectorAll('section:not(.cover)').forEach((s, i) => {
     s.insertAdjacentHTML('afterbegin', `<header><b>MOON CLOCK</b><span>User Booklet &nbsp;·&nbsp; v${VERSION}</span></header>`);
