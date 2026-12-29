@@ -45,6 +45,8 @@ struct ConfigSettings {
     float brightnessNight;
     float brightnessHandsDay;
     float brightnessHandsNight;
+    bool dynamicBrightness;    // the hands dim as the moon shrinks...
+    float newMoonLevel;        // ...to this share of their brightness at new moon
 
     // Moon
     float moonPhase;           // 0.0 = new moon, 0.5 = full moon
@@ -55,6 +57,10 @@ struct ConfigSettings {
     // Display
     bool displayTime;          // false = hide the clock hands
     bool secondHand;           // show the second hand too
+    int hourWidth;             // LEDs: 1, 3 or 5, so that a hand has a middle
+    int minuteWidth;
+    int secondWidth;
+    bool dynamicWidth;         // these are the widths at full moon, and shrink to 1 at new moon
     bool clockEnabled;         // not saved: set from displayTime when drawing
     int ledCount;
 

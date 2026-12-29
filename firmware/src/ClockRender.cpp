@@ -11,6 +11,7 @@ CRGB remapColorWW(uint8_t r, uint8_t g, uint8_t b) {
 }
 
 static CRGB picture[NUM_LEDS];     // the moon, hour hand and minute hand. The second hand goes on top
+float handScale = 1.0f;            // how wide the hands are, as a share of their settings
 static bool pictureKnown = false;  // false until the clock is first drawn, and while it is off
 
 // Shows the clock with any effect (glow, stars...) drawn on top
@@ -37,6 +38,7 @@ struct Change {
     int pictures, current;         // how many pictures, and which one is fading in (from 0)
     int fromMinute, toMinute;      // minutes after midnight
     float moonPhase, moonLevel, handLevel;
+    Hands hands;                   // where they are in the picture that is fading in
     ConfigSettings settings;       // as they were at the start, so a save cannot alter it half way
     CRGB from[NUM_LEDS], to[NUM_LEDS];
 };
@@ -48,8 +50,10 @@ static void drawPicture() {
     // minutes after midnight, with a fraction during a sweep
     float t = c.pictures == 1 ? c.toMinute : c.fromMinute + (c.current + 1) / (float)c.pictures;
     const int count = ringSize(c.settings);
-    generateLEDStripBuffer(((int)t / 60) % 24, fmod(t, 60.0f), c.moonPhase, ledBuffer, count, c.settings,
-                           c.moonLevel, c.handLevel);
+    const int hour = ((int)t / 60) % 24;
+    const float minute = fmod(t, 60.0f);
+    change.hands = placeHands(hour, minute, count, c.settings, handScale);
+    generateLEDStripBuffer(hour, minute, c.moonPhase, ledBuffer, count, c.settings, c.moonLevel, c.handLevel);
     for (int i = 0; i < NUM_LEDS; i++) {
         if (i >= count) { change.to[i] = CRGB::Black; continue; }  // not on this ring
         change.to[i] = remapColorWW(ledBuffer[i].r, ledBuffer[i].g, ledBuffer[i].b);
@@ -83,7 +87,9 @@ bool startClockChange(unsigned long now) {
     change.toMinute = total;
     change.moonPhase = config.useManualMoonPhase ? config.moonPhase : calculateMoonPhase(time(nullptr));
     change.moonLevel = calculateCurrentBrightness(displayHour, displayMinute, config);
-    change.handLevel = calculateHandBrightness(displayHour, displayMinute, config);
+    change.handLevel = calculateHandBrightness(displayHour, displayMinute, config) *
+                       handBrightnessScale(config, change.moonPhase);
+    handScale = handWidthScale(config, change.moonPhase);
     change.settings = config;
     change.settings.clockEnabled = config.displayTime;
     memcpy(change.from, picture, sizeof(change.from));
@@ -117,8 +123,8 @@ static bool stepChange(unsigned long now) {
 }
 
 // --- The second hand ---
-// One LED wide, on top of the other hands. It moves on by one LED at a time, and keeps to the
-// real time even while a manual time is shown.
+// It goes over the other hands, except any that are narrower. It moves on by one LED at a time,
+// and keeps to the real time even while a manual time is shown.
 int secondLED = -10;
 
 static int findSecondHand() {
@@ -141,7 +147,15 @@ void updateClock(unsigned long now) {
     memcpy(clockFrame, picture, sizeof(picture));
     if (led >= 0) {
         RGBColor c = hexToRgb(change.settings.colorSecond);
-        clockFrame[led] = remapColorWW(c.r * change.handLevel, c.g * change.handLevel, c.b * change.handLevel);
+        const CRGB colour = remapColorWW(c.r * change.handLevel, c.g * change.handLevel, c.b * change.handLevel);
+        const int count = ringSize(change.settings);
+        const float side = change.settings.secondWidth / 2 * handScale;
+        const int reach = (int)ceilf(side);
+        for (int i = -reach; i <= reach; i++) {
+            const int at = ringIndex(led + i, count);
+            const float k = handStrength(abs(i), side) * secondHandShows(change.hands, at, count, side);
+            clockFrame[at] = blend(clockFrame[at], colour, (uint8_t)(255 * k));
+        }
     }
     showWithEffects();
 }

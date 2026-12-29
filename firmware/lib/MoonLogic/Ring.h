@@ -36,12 +36,12 @@ inline int circularDistance(int a, int b, int count) {
     return d < count - d ? d : count - d;
 }
 
-// True if LED i is one of the LEDs the clock hands cover. The hour hand covers
-// 2 LEDs each side of its centre (when it sits under the minute hand), the minute
-// hand 1. A negative hand position means that hand is not drawn.
-inline bool nearHand(int i, int count, int hourLED, int minuteLED) {
-    return hourLED >= 0 && (circularDistance(i, hourLED, count) <= 2 ||
-                            circularDistance(i, minuteLED, count) <= 1);
+// True if LED i is one of the LEDs the clock hands cover. Each hand covers its "side" either
+// side of its centre, and the hour hand one more, as it can widen when it meets the minute
+// hand. A negative hand position means that hand is not drawn.
+inline bool nearHand(int i, int count, int hourLED, int minuteLED, int hourSide = 1, int minuteSide = 1) {
+    return hourLED >= 0 && (circularDistance(i, hourLED, count) <= hourSide + 1 ||
+                            circularDistance(i, minuteLED, count) <= minuteSide);
 }
 
 #endif

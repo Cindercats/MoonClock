@@ -33,6 +33,8 @@ static const SettingDesc kSettings[] = {
     {"brightnessNight",    "brNight",     KIND_FLOAT, OFF(brightnessNight),    SZ(brightnessNight),    0, 1, 0.1, nullptr, 0, true, true},
     {"brightnessHandsDay", "brHandDay",   KIND_FLOAT, OFF(brightnessHandsDay), SZ(brightnessHandsDay), 0, 1, 1.0, nullptr, 0, true, true},
     {"brightnessHandsNight", "brHandNight", KIND_FLOAT, OFF(brightnessHandsNight), SZ(brightnessHandsNight), 0, 1, 0.1, nullptr, 0, true, true},
+    {"dynamicBrightness",  "dynBright",   KIND_BOOL,  OFF(dynamicBrightness),  SZ(dynamicBrightness),  0, 1, 0, nullptr, 0, true, true},
+    {"newMoonLevel",       "newMoonLvl",  KIND_FLOAT, OFF(newMoonLevel),       SZ(newMoonLevel),       0.1, 1, 0.3, nullptr, 0, true, true},
 
     // Moon
     {"moonPhase",          "moonPhase",   KIND_FLOAT, OFF(moonPhase),          SZ(moonPhase),          0, 1, 0.5, nullptr, 0, true, true},
@@ -43,6 +45,10 @@ static const SettingDesc kSettings[] = {
     // Display
     {"displayTime",        "dispTime",    KIND_BOOL,  OFF(displayTime),        SZ(displayTime),        0, 1, 1, nullptr, 0, true, true},
     {"secondHand",         "secondHand",  KIND_BOOL,  OFF(secondHand),         SZ(secondHand),         0, 1, 0, nullptr, 0, true, true},
+    {"hourWidth",          "hourWidth",   KIND_INT,   OFF(hourWidth),          SZ(hourWidth),          1, 5, 3, nullptr, 0, true, true},
+    {"minuteWidth",        "minWidth",    KIND_INT,   OFF(minuteWidth),        SZ(minuteWidth),        1, 5, 3, nullptr, 0, true, true},
+    {"secondWidth",        "secWidth",    KIND_INT,   OFF(secondWidth),        SZ(secondWidth),        1, 5, 1, nullptr, 0, true, true},
+    {"dynamicWidth",       "dynWidth",    KIND_BOOL,  OFF(dynamicWidth),       SZ(dynamicWidth),       0, 1, 0, nullptr, 0, true, true},
     {"ledCount",           "ledCount",    KIND_INT,   OFF(ledCount),           SZ(ledCount),           MIN_LED_COUNT, NUM_LEDS, DEFAULT_LED_COUNT, nullptr, 0, true, true},
 
     // Location
@@ -150,6 +156,13 @@ static void cleanDate(SpecialDate &d) {
     if (d.colour[0] != '#') copyText(d.colour, sizeof(d.colour), kDefaultDateColour);
 }
 
+// A hand needs a middle LED, so 2 becomes 3 and 4 becomes 5
+static void cleanWidths(ConfigSettings &config) {
+    config.hourWidth |= 1;
+    config.minuteWidth |= 1;
+    config.secondWidth |= 1;
+}
+
 // ---------------------------------------------------------------------------
 // Defaults
 // ---------------------------------------------------------------------------
@@ -219,6 +232,7 @@ static void tidy(ConfigSettings &config) {
         else if (d.kind != KIND_FLAG) writeNumber(config, d, readNumber(config, d));
     }
     config.clockEnabled = true;
+    cleanWidths(config);
     for (SpecialDate &d : config.specialDates) cleanDate(d);
 }
 
@@ -314,6 +328,7 @@ void applySettingsJson(JsonObject json, ConfigSettings &config) {
                 break;
         }
     }
+    cleanWidths(config);
     if (json["dates"].is<JsonArray>()) {
         JsonArray dates = json["dates"].as<JsonArray>();
         for (int i = 0; i < MAX_DATES; i++) {

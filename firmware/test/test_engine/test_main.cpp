@@ -3,9 +3,14 @@
 // Delete the old file firmware/test/test_engine/test_engine.cpp: this one replaces it.
 #include <unity.h>
 #include <stdio.h>
+#include <string.h>
 #include <stdlib.h>
 #include "Engine.h"
 #include "Settings.h"
+#include <algorithm>
+
+using std::max;
+using std::min;
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -122,6 +127,96 @@ void test_secondHand_goesOnceRoundEveryRing() {
     }
 }
 
+// How many LEDs are red (hour) and green (minute) with no moon
+static void countHands(const ConfigSettings &c, int hour, int minute, int &red, int &green) {
+    static RGBColor buf[NUM_LEDS];
+    generateLEDStripBuffer(hour, minute, 0.0f, buf, c.ledCount, c);
+    red = green = 0;
+    for (int i = 0; i < c.ledCount; i++) { red += buf[i].r == 255; green += buf[i].g == 255; }
+}
+
+void test_handWidths_everyCombination() {
+    ConfigSettings c = fixedDayNight();
+    // even sizes only: on an odd ring the hands are one LED apart at 12:00, so neither hides the other
+    for (int count = MIN_LED_COUNT; count <= NUM_LEDS; count += 14) {
+        c.ledCount = count;
+        for (c.hourWidth = 1; c.hourWidth <= 5; c.hourWidth += 2) {
+            for (c.minuteWidth = 1; c.minuteWidth <= 5; c.minuteWidth += 2) {
+                int red, green;
+                countHands(c, 3, 0, red, green);   // apart: each has its own width
+                TEST_ASSERT_EQUAL_INT(c.hourWidth, red);
+                TEST_ASSERT_EQUAL_INT(c.minuteWidth, green);
+
+                countHands(c, 12, 0, red, green);  // together: the narrower is whole, the wider shows round it
+                if (c.hourWidth == c.minuteWidth) {
+                    TEST_ASSERT_EQUAL_INT(2, red);
+                    TEST_ASSERT_EQUAL_INT(c.minuteWidth, green);
+                } else {
+                    int narrow = min(c.hourWidth, c.minuteWidth), wide = max(c.hourWidth, c.minuteWidth);
+                    TEST_ASSERT_EQUAL_INT(narrow, c.hourWidth < c.minuteWidth ? red : green);
+                    TEST_ASSERT_EQUAL_INT(wide - narrow, c.hourWidth < c.minuteWidth ? green : red);
+                }
+            }
+        }
+    }
+}
+
+void test_secondHand_goesUnderNarrowerHands() {
+    ConfigSettings c = fixedDayNight();        // 190 LEDs
+    c.hourWidth = 5;
+    c.minuteWidth = 1;
+    Hands h = placeHands(3, 0, c.ledCount, c);  // the minute hand is on LED 95
+    TEST_ASSERT_EQUAL_FLOAT(0, secondHandShows(h, 95, c.ledCount, 1));
+    TEST_ASSERT_EQUAL_FLOAT(1, secondHandShows(h, 96, c.ledCount, 1));
+    TEST_ASSERT_EQUAL_FLOAT(1, secondHandShows(h, 95, c.ledCount, 0));         // as narrow: on top
+    TEST_ASSERT_EQUAL_FLOAT(1, secondHandShows(h, h.hourLED, c.ledCount, 1));  // the wide hour hand is beneath
+}
+
+void test_dynamicWidth_shrinksGraduallyWithTheMoon() {
+    ConfigSettings c = fixedDayNight();        // 190 LEDs
+    c.hourWidth = c.minuteWidth = 5;
+    c.dynamicWidth = true;
+    c.useManualArcAngle = true;
+    c.moonArcAngleOffset = 270;                // the moon stays away from the minute hand at 3:00
+    strcpy(c.colorMoon, "#000000");            // and does not add any light
+    static RGBColor buf[NUM_LEDS];
+    int last = 0;
+    for (int step = 0; step <= 100; step++) {  // new moon to full moon
+        generateLEDStripBuffer(3, 0, step / 200.0f, buf, c.ledCount, c);
+        TEST_ASSERT_EQUAL_INT(255, buf[95].g);                              // the middle is always solid
+        int light = 0;
+        for (int d = 0; d <= 3; d++) {
+            TEST_ASSERT_EQUAL_INT(buf[95 - d].g, buf[95 + d].g);            // the same each side
+            light += buf[95 + d].g;
+        }
+        if (step > 0) TEST_ASSERT_TRUE(light >= last && light - last <= 12);  // never jumps
+        last = light;
+        if (step == 0) TEST_ASSERT_EQUAL_INT(255, light);                   // 1 LED
+        if (step == 50) TEST_ASSERT_EQUAL_INT(2 * 255, light);              // 3 LEDs
+        if (step == 100) TEST_ASSERT_EQUAL_INT(3 * 255, light);             // 5 LEDs
+    }
+    // at new moon the hand beneath still shows when they meet
+    int red, green;
+    countHands(c, 12, 0, red, green);
+    TEST_ASSERT_TRUE(red == 2 && green == 1);
+    c.hourWidth = 1;                           // now the hour hand is meant to be on top
+    Hands h = placeHands(12, 0, c.ledCount, c, 0.1f);
+    TEST_ASSERT_TRUE(h.hourSide == 0 && h.minuteSide == 1);
+    c.dynamicWidth = false;
+    TEST_ASSERT_EQUAL_FLOAT(1, handWidthScale(c, 0));
+}
+
+void test_dynamicBrightness_followsTheMoon() {
+    ConfigSettings c = fixedDayNight();
+    TEST_ASSERT_EQUAL_FLOAT(1, handBrightnessScale(c, 0));  // off to begin with
+    c.dynamicBrightness = true;
+    c.newMoonLevel = 0.3f;
+    TEST_ASSERT_EQUAL_FLOAT(0.3f, handBrightnessScale(c, 0));
+    TEST_ASSERT_EQUAL_FLOAT(0.65f, handBrightnessScale(c, 0.25f));
+    TEST_ASSERT_EQUAL_FLOAT(1, handBrightnessScale(c, 0.5f));
+    TEST_ASSERT_EQUAL_FLOAT(0.65f, handBrightnessScale(c, 0.75f));
+}
+
 int main(int, char **) {
     setvbuf(stdout, nullptr, _IONBF, 0);
     UNITY_BEGIN();
@@ -133,5 +228,9 @@ int main(int, char **) {
     RUN_TEST(test_generateLEDStripBuffer_drawsHandsAndMoon);
     RUN_TEST(test_handsHaveTheirOwnBrightness);
     RUN_TEST(test_secondHand_goesOnceRoundEveryRing);
+    RUN_TEST(test_handWidths_everyCombination);
+    RUN_TEST(test_secondHand_goesUnderNarrowerHands);
+    RUN_TEST(test_dynamicWidth_shrinksGraduallyWithTheMoon);
+    RUN_TEST(test_dynamicBrightness_followsTheMoon);
     return UNITY_END();
 }

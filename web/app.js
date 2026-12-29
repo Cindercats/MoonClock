@@ -154,8 +154,10 @@ function showToday(data) {
 // The special dates have rows of their own, and the Wi-Fi details have their own button.
 const SETTINGS = [
     'testHour', 'testMinute', 'useManualTime',
-    'ledCount', 'colorHour', 'colorMinute', 'colorSecond', 'secondHand', 'colorMoon',
-    'brightnessDay', 'brightnessNight', 'brightnessHandsDay', 'brightnessHandsNight', 'displayTime',
+    'ledCount', 'colorHour', 'colorMinute', 'colorSecond', 'colorMoon',
+    'hourWidth', 'minuteWidth', 'secondWidth', 'secondHand', 'dynamicWidth',
+    'brightnessDay', 'brightnessNight', 'brightnessHandsDay', 'brightnessHandsNight',
+    'dynamicBrightness', 'newMoonLevel', 'displayTime',
     'moonArcAngleOffset', 'useManualArcAngle', 'moonPhase', 'useManualMoonPhase',
     'latitude', 'longitude', 'useManualDayNight', 'dayStartMinutes', 'nightStartMinutes',
     'operatingEnabled', 'onMinutes', 'offMinutes',
@@ -174,7 +176,7 @@ function readSetting(name) {
     if (box.type === 'checkbox') return box.checked;
     if (box.type === 'time') return toMinutes(box.value);
     if (box.type === 'color') return box.value;
-    return box.step ? parseFloat(box.value) : parseInt(box.value);  // whole numbers have no step in index.html
+    return box.step ? parseFloat(box.value) : parseInt(box.value);  // whole numbers and lists have no step in index.html
 }
 function showChance(kind, chance, none) {
     el(kind + 'Info').innerText = chance < 0 ? 'Forecast not available yet'

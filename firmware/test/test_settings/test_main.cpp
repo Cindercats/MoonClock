@@ -436,6 +436,19 @@ void test_apply_tickBoxesSetAndClearTheirOwnBits() {
                           c.effectFlags);
 }
 
+void test_handWidths_areAlwaysOneThreeOrFive() {
+    ConfigSettings c;
+    setDefaultSettings(c);
+    TEST_ASSERT_TRUE(c.hourWidth == 3 && c.minuteWidth == 3 && c.secondWidth == 1);
+    const int sent[] = { -4, 0, 1, 2, 3, 4, 5, 6, 99 }, kept[] = { 1, 1, 1, 3, 3, 5, 5, 5, 5 };
+    for (int i = 0; i < 9; i++) {
+        char json[80];
+        snprintf(json, sizeof(json), "{\"hourWidth\":%d,\"minuteWidth\":%d,\"secondWidth\":%d}", sent[i], sent[i], sent[i]);
+        apply(c, json);
+        TEST_ASSERT_TRUE(c.hourWidth == kept[i] && c.minuteWidth == kept[i] && c.secondWidth == kept[i]);
+    }
+}
+
 void test_apply_longTextIsCutShort() {
     ConfigSettings c;
     setDefaultSettings(c);
@@ -602,6 +615,7 @@ int main(int, char **) {
     RUN(test_apply_keepsNumbersWithinTheirLimits);
     RUN(test_apply_ignoresNullsWrongTypesAndUnknownNames);
     RUN(test_apply_tickBoxesSetAndClearTheirOwnBits);
+    RUN(test_handWidths_areAlwaysOneThreeOrFive);
     RUN(test_apply_longTextIsCutShort);
     RUN(test_apply_cannotChangeThingsTheWebPageMayNotChange);
     RUN(test_apply_specialDates);

@@ -15,7 +15,8 @@
 
 // In ClockRender.cpp
 extern CRGB remapColorWW(uint8_t r, uint8_t g, uint8_t b);
-extern int secondLED;              // where the second hand is, or -10 if it is not shown
+extern int secondLED;              // the middle of the second hand, or -10 if it is not shown
+extern float handScale;            // below 1 while the hands are narrower than their settings
 
 // --- EffectFrame.cpp: what every effect needs to know, worked out once for each frame ---
 struct Frame {
@@ -32,10 +33,14 @@ struct Frame {
 
     Frame(CRGB *leds, const CRGB *clock, const ConfigSettings &config, unsigned long now);
     void startFromClock() const;   // begin with the clock's own picture
-    bool onHand(int i) const { return i == secondLED || nearHand(i, count, hourLED, minuteLED); }  // leave these LEDs alone
+    bool onHand(int i) const {     // leave these LEDs alone
+        return nearHand(i, count, hourLED, minuteLED, handSide(config.hourWidth), handSide(config.minuteWidth)) ||
+               (secondLED >= 0 && circularDistance(i, secondLED, count) <= handSide(config.secondWidth));
+    }
     float level(float least) const;  // the clock's brightness, but not below least
 
 private:
+    static int handSide(int width) { return (int)ceilf(width / 2 * handScale); }
     float brightnessAt(int minutes, int dayStart, int nightStart) const;
 };
 

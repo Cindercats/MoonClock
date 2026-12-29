@@ -22,8 +22,8 @@ const char index_html[] PROGMEM = R"rawliteral(
         .tabs button.active { background: #0288d1; color: #fff; }
         .panel { display: none; }
         .panel.active { display: block; }
-        .ctl { display: flex; align-items: center; }
-        .test { width: auto; margin: 0 0 0 10px; padding: 4px 10px; background: #455a64; font-size: 0.8em; }
+        .ctl { display: flex; align-items: center; gap: 6px; }
+        .test { width: auto; margin: 0 0 0 4px; padding: 4px 10px; background: #455a64; font-size: 0.8em; }
         .dateitem { margin: 10px 0 14px; }
         .dateitem .row { margin: 4px 0; }
         .dateyear { display: flex; align-items: center; gap: 14px; font-size: 0.9em; color: #aaa; }
@@ -40,7 +40,7 @@ const char index_html[] PROGMEM = R"rawliteral(
 <body>
     <div class="container">
         <h2>Moon Clock Control</h2>
-        <div id="versionDisplay" style="color:#888; font-size: 0.8em; margin-bottom: 15px;">Version 0.25.0</div>
+        <div id="versionDisplay" style="color:#888; font-size: 0.8em; margin-bottom: 15px;">Version 0.26.0</div>
 
         <!-- Location at the top. It sets the time zone, summer time, dawn and dusk -->
         <div class="card">
@@ -93,10 +93,12 @@ const char index_html[] PROGMEM = R"rawliteral(
             <div class="card">
                 <h3>LED Ring & Colors</h3>
                 <div class="row"><label>LED Count (60-255):</label><input type="number" id="ledCount" min="60" max="255"></div>
-                <div class="row"><label>Hour Hand Color:</label><input type="color" id="colorHour"></div>
-                <div class="row"><label>Minute Hand Color:</label><input type="color" id="colorMinute"></div>
-                <div class="row"><label>Second Hand Color:</label><span class="ctl"><input type="checkbox" id="secondHand" title="Show the second hand"><input type="color" id="colorSecond"></span></div>
-                <div class="row"><label>Moon Color:</label><input type="color" id="colorMoon"></div>
+                <div class="row"><label>Hour Hand:</label><span class="ctl"><select id="hourWidth" title="Width"><option value="1">1 light</option><option value="3">3 lights</option><option value="5">5 lights</option></select><input type="color" id="colorHour" title="Color"></span></div>
+                <div class="row"><label>Minute Hand:</label><span class="ctl"><select id="minuteWidth" title="Width"><option value="1">1 light</option><option value="3">3 lights</option><option value="5">5 lights</option></select><input type="color" id="colorMinute" title="Color"></span></div>
+                <div class="row"><label>Second Hand:</label><span class="ctl"><input type="checkbox" id="secondHand" title="Show the second hand"><select id="secondWidth" title="Width"><option value="1">1 light</option><option value="3">3 lights</option><option value="5">5 lights</option></select><input type="color" id="colorSecond" title="Color"></span></div>
+                <div class="row"><label>Dynamic Hand Width:</label><input type="checkbox" id="dynamicWidth"></div>
+                <div class="note">With this on, the widths above are for full moon, and shrink to 1 light at new moon.</div>
+                <div class="row"><label>Moon:</label><input type="color" id="colorMoon"></div>
             </div>
 
             <div class="card">
@@ -105,6 +107,9 @@ const char index_html[] PROGMEM = R"rawliteral(
                 <div class="row"><label>Moon by Night:</label><input type="range" id="brightnessNight" min="0" max="0.5" step="0.02"></div>
                 <div class="row"><label>Hands by Day:</label><input type="range" id="brightnessHandsDay" min="0.1" max="1" step="0.05"></div>
                 <div class="row"><label>Hands by Night:</label><input type="range" id="brightnessHandsNight" min="0" max="0.5" step="0.02"></div>
+                <div class="row"><label>Dynamic Hand Brightness:</label><input type="checkbox" id="dynamicBrightness"></div>
+                <div class="row"><label>Hands at New Moon:</label><input type="range" id="newMoonLevel" min="0.1" max="1" step="0.05"></div>
+                <div class="note">With dynamic brightness on, the hands dim as the moon shrinks. The last slider is how bright they are at new moon, from 10% to 100% of the levels above it.</div>
                 <div class="note">The effects follow the moon's brightness. With Moon by Night at zero, they do not play by themselves at night.</div>
                 <div class="row"><label>Display Time (Test):</label><input type="checkbox" id="displayTime"></div>
             </div>
@@ -408,8 +413,10 @@ const char index_html[] PROGMEM = R"rawliteral(
         // The special dates have rows of their own, and the Wi-Fi details have their own button.
         const SETTINGS = [
             'testHour', 'testMinute', 'useManualTime',
-            'ledCount', 'colorHour', 'colorMinute', 'colorSecond', 'secondHand', 'colorMoon',
-            'brightnessDay', 'brightnessNight', 'brightnessHandsDay', 'brightnessHandsNight', 'displayTime',
+            'ledCount', 'colorHour', 'colorMinute', 'colorSecond', 'colorMoon',
+            'hourWidth', 'minuteWidth', 'secondWidth', 'secondHand', 'dynamicWidth',
+            'brightnessDay', 'brightnessNight', 'brightnessHandsDay', 'brightnessHandsNight',
+            'dynamicBrightness', 'newMoonLevel', 'displayTime',
             'moonArcAngleOffset', 'useManualArcAngle', 'moonPhase', 'useManualMoonPhase',
             'latitude', 'longitude', 'useManualDayNight', 'dayStartMinutes', 'nightStartMinutes',
             'operatingEnabled', 'onMinutes', 'offMinutes',
@@ -428,7 +435,7 @@ const char index_html[] PROGMEM = R"rawliteral(
             if (box.type === 'checkbox') return box.checked;
             if (box.type === 'time') return toMinutes(box.value);
             if (box.type === 'color') return box.value;
-            return box.step ? parseFloat(box.value) : parseInt(box.value);  // whole numbers have no step in index.html
+            return box.step ? parseFloat(box.value) : parseInt(box.value);  // whole numbers and lists have no step in index.html
         }
         function showChance(kind, chance, none) {
             el(kind + 'Info').innerText = chance < 0 ? 'Forecast not available yet'
